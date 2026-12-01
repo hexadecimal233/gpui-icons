@@ -6,8 +6,73 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-const COLUMNS: usize = 6;
-const ROW_HEIGHT: f32 = 100.;
+const ICON_SIZES: [f32; 6] = [16., 20., 24., 28., 32., 40.];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Density {
+    Compact,
+    Comfortable,
+    Spacious,
+}
+
+impl Density {
+    const ALL: [Self; 3] = [Self::Compact, Self::Comfortable, Self::Spacious];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Compact => "Compact",
+            Self::Comfortable => "Comfortable",
+            Self::Spacious => "Spacious",
+        }
+    }
+
+    fn columns(self) -> usize {
+        match self {
+            Self::Compact => 8,
+            Self::Comfortable => 6,
+            Self::Spacious => 4,
+        }
+    }
+
+    fn row_height(self) -> f32 {
+        match self {
+            Self::Compact => 84.,
+            Self::Comfortable => 104.,
+            Self::Spacious => 132.,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IconColor {
+    Auto,
+    Accent,
+    Primary,
+    Success,
+    Warning,
+    Danger,
+}
+
+impl IconColor {
+    const SWATCHES: [Self; 5] = [
+        Self::Accent,
+        Self::Primary,
+        Self::Success,
+        Self::Warning,
+        Self::Danger,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Accent => "accent",
+            Self::Primary => "primary",
+            Self::Success => "success",
+            Self::Warning => "warning",
+            Self::Danger => "danger",
+        }
+    }
+}
 
 fn main() {
     gpui_kit::application()
@@ -40,6 +105,9 @@ struct Preview {
     active_set: Option<&'static str>,
     filtered: Rc<Vec<&'static IconRecord>>,
     scroll: UniformListScrollHandle,
+    icon_size: f32,
+    density: Density,
+    icon_color: IconColor,
     _subscription: Subscription,
 }
 
@@ -65,6 +133,9 @@ impl Preview {
             sets,
             active_set: None,
             scroll: UniformListScrollHandle::new(),
+            icon_size: 24.,
+            density: Density::Comfortable,
+            icon_color: IconColor::Auto,
             _subscription: subscription,
         }
     }
@@ -81,32 +152,116 @@ impl Render for Preview {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let total: usize = self.sets.iter().map(|set| set.icons.len()).sum();
         let shown = self.filtered.len();
-        let rows = shown.div_ceil(COLUMNS);
+        let columns = self.density.columns();
+        let rows = shown.div_ceil(columns);
 
         let background = cx.theme().background;
         let foreground = cx.theme().foreground;
         let muted = cx.theme().muted_foreground;
         let border = cx.theme().border;
+        let accent = cx.theme().accent;
+        let primary = cx.theme().primary;
+        let success = cx.theme().success;
+        let warning = cx.theme().warning;
+        let danger = cx.theme().danger;
+
+        let icon_color = match self.icon_color {
+            IconColor::Auto => foreground,
+            IconColor::Accent => accent,
+            IconColor::Primary => primary,
+            IconColor::Success => success,
+            IconColor::Warning => warning,
+            IconColor::Danger => danger,
+        };
+        let icon_size = self.icon_size;
+        let row_height = self.density.row_height();
+        let density = self.density;
 
         let filtered = Rc::clone(&self.filtered);
         let scroll = self.scroll.clone();
         let active_set = self.active_set;
 
-        let mut chips = Vec::with_capacity(self.sets.len() + 1);
-        chips.push(set_chip(
-            "all".into(),
+        let mut set_chips = Vec::with_capacity(self.sets.len() + 1);
+        set_chips.push(choice_chip(
+            "set-all".into(),
             format!("all {total}"),
             active_set.is_none(),
-            None,
             cx,
+            move |this, cx| {
+                this.active_set = None;
+                this.refilter(cx);
+            },
         ));
         for set in &self.sets {
-            chips.push(set_chip(
-                set.descriptor.id.into(),
+            let id = set.descriptor.id;
+            set_chips.push(choice_chip(
+                format!("set-{id}").into(),
                 format!("{} {}", set.descriptor.name, set.icons.len()),
-                active_set == Some(set.descriptor.id),
-                Some(set.descriptor.id),
+                active_set == Some(id),
                 cx,
+                move |this, cx| {
+                    this.active_set = Some(id);
+                    this.refilter(cx);
+                },
+            ));
+        }
+
+        let mut size_chips = Vec::with_capacity(ICON_SIZES.len());
+        for size in ICON_SIZES {
+            size_chips.push(choice_chip(
+                format!("size-{size}").into(),
+                format!("{size:.0}"),
+                (self.icon_size - size).abs() < 0.01,
+                cx,
+                move |this, cx| {
+                    this.icon_size = size;
+                    cx.notify();
+                },
+            ));
+        }
+
+        let mut density_chips = Vec::with_capacity(Density::ALL.len());
+        for option in Density::ALL {
+            density_chips.push(choice_chip(
+                format!("density-{}", option.label()).into(),
+                option.label(),
+                density == option,
+                cx,
+                move |this, cx| {
+                    this.density = option;
+                    this.scroll.scroll_to_item_strict(0, ScrollStrategy::Top);
+                    cx.notify();
+                },
+            ));
+        }
+
+        let mut color_chips = Vec::with_capacity(IconColor::SWATCHES.len() + 1);
+        color_chips.push(choice_chip(
+            "color-auto".into(),
+            IconColor::Auto.label(),
+            self.icon_color == IconColor::Auto,
+            cx,
+            |this, cx| {
+                this.icon_color = IconColor::Auto;
+                cx.notify();
+            },
+        ));
+        for (option, color) in [
+            (IconColor::Accent, accent),
+            (IconColor::Primary, primary),
+            (IconColor::Success, success),
+            (IconColor::Warning, warning),
+            (IconColor::Danger, danger),
+        ] {
+            color_chips.push(color_swatch(
+                format!("color-{}", option.label()).into(),
+                color,
+                self.icon_color == option,
+                cx,
+                move |this, cx| {
+                    this.icon_color = option;
+                    cx.notify();
+                },
             ));
         }
 
@@ -144,12 +299,25 @@ impl Render for Preview {
                     .flex_row()
                     .flex_wrap()
                     .items_center()
+                    .gap_3()
+                    .px_4()
+                    .pb_2()
+                    .child(control_group("Size", size_chips, muted))
+                    .child(control_group("Density", density_chips, muted))
+                    .child(control_group("Color", color_chips, muted)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
                     .gap_2()
                     .px_4()
                     .pb_2()
                     .border_b_1()
                     .border_color(border)
-                    .children(chips),
+                    .children(set_chips),
             )
             .child(if rows == 0 {
                 div()
@@ -163,19 +331,20 @@ impl Render for Preview {
                     .into_any_element()
             } else {
                 uniform_list("icon-grid", rows, move |range, _window, cx| {
-                    let foreground = cx.theme().foreground;
                     let muted = cx.theme().muted_foreground;
                     let hover = cx.theme().accent;
 
                     range
                         .map(|row| {
                             let mut row_element =
-                                div().flex().flex_row().w_full().h(px(ROW_HEIGHT)).px_2();
+                                div().flex().flex_row().w_full().h(px(row_height)).px_2();
 
-                            for column in 0..COLUMNS {
-                                let index = row * COLUMNS + column;
+                            for column in 0..columns {
+                                let index = row * columns + column;
                                 row_element = row_element.child(match filtered.get(index) {
-                                    Some(record) => icon_cell(record, foreground, muted, hover),
+                                    Some(record) => {
+                                        icon_cell(record, icon_size, icon_color, muted, hover)
+                                    }
                                     None => div().flex_1().into_any_element(),
                                 });
                             }
@@ -192,18 +361,30 @@ impl Render for Preview {
     }
 }
 
-fn set_chip(
+fn control_group(label: &'static str, children: Vec<AnyElement>, muted: Hsla) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_1()
+        .child(div().text_xs().text_color(muted).child(label))
+        .children(children)
+        .into_any_element()
+}
+
+fn choice_chip(
     id: SharedString,
-    label: String,
+    label: impl Into<SharedString>,
     selected: bool,
-    set: Option<&'static str>,
     cx: &mut Context<Preview>,
+    on_click: impl Fn(&mut Preview, &mut Context<Preview>) + 'static,
 ) -> AnyElement {
     let accent = cx.theme().accent;
     let accent_foreground = cx.theme().accent_foreground;
     let border = cx.theme().border;
     let muted = cx.theme().muted_foreground;
     let foreground = cx.theme().foreground;
+    let label: SharedString = label.into();
 
     div()
         .id(ElementId::Name(id))
@@ -225,16 +406,36 @@ fn set_chip(
                 .hover(move |style| style.bg(border).text_color(foreground))
         })
         .child(label)
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.active_set = set;
-            this.refilter(cx);
-        }))
+        .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)))
+        .into_any_element()
+}
+
+fn color_swatch(
+    id: SharedString,
+    color: Hsla,
+    selected: bool,
+    cx: &mut Context<Preview>,
+    on_click: impl Fn(&mut Preview, &mut Context<Preview>) + 'static,
+) -> AnyElement {
+    let border = cx.theme().border;
+    let foreground = cx.theme().foreground;
+
+    div()
+        .id(ElementId::Name(id))
+        .size(px(18.))
+        .rounded_full()
+        .bg(color)
+        .border_2()
+        .border_color(if selected { foreground } else { border })
+        .hover(move |style| style.border_color(foreground))
+        .on_click(cx.listener(move |this, _, _, cx| on_click(this, cx)))
         .into_any_element()
 }
 
 fn icon_cell(
     record: &'static IconRecord,
-    foreground: Hsla,
+    icon_size: f32,
+    icon_color: Hsla,
     muted: Hsla,
     hover: Hsla,
 ) -> AnyElement {
@@ -254,7 +455,7 @@ fn icon_cell(
         .gap_1()
         .rounded_md()
         .hover(move |style| style.bg(hover))
-        .child(Icon::new(record).size(px(26.)).text_color(foreground))
+        .child(Icon::new(record).size(px(icon_size)).text_color(icon_color))
         .child(
             div()
                 .w_full()
@@ -290,6 +491,7 @@ fn filter_records(
 
 #[cfg(test)]
 mod tests {
+    use super::{Density, IconColor};
     use gpui_icons::catalog_sets;
 
     #[test]
@@ -343,5 +545,22 @@ mod tests {
     fn unmatched_query_is_empty() {
         let sets = catalog_sets();
         assert!(super::filter_records(&sets, "no-such-icon-anywhere", None).is_empty());
+    }
+
+    #[test]
+    fn density_presets_trade_columns_for_height() {
+        assert!(Density::Compact.columns() > Density::Comfortable.columns());
+        assert!(Density::Comfortable.columns() > Density::Spacious.columns());
+        assert!(Density::Compact.row_height() < Density::Comfortable.row_height());
+        assert!(Density::Comfortable.row_height() < Density::Spacious.row_height());
+    }
+
+    #[test]
+    fn color_choices_have_distinct_labels() {
+        let mut labels = IconColor::SWATCHES.map(IconColor::label).to_vec();
+        labels.push(IconColor::Auto.label());
+        labels.sort_unstable();
+        labels.dedup();
+        assert_eq!(labels.len(), 6);
     }
 }
