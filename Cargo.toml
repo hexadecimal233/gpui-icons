@@ -1,6 +1,15 @@
 [workspace]
 resolver = "3"
-members = ["crates/remix", "crates/preview"]
+members = [
+  "crates/all",
+  "crates/build",
+  "crates/core",
+  "crates/kubai",
+  "crates/lucide",
+  "crates/phosphor",
+  "crates/preview",
+  "crates/remix",
+]
 
 [workspace.package]
 version = "0.1.0"

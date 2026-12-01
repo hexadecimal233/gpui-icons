@@ -1,9 +1,14 @@
 [package]
 name = "gpui-icons-remix"
-description = "Complete Remix Icon set as GPUI elements, built on gpui-kit."
+description = "Complete Remix Icon set as GPUI data, built on gpui-icons-core."
 version.workspace = true
 edition.workspace = true
+readme = "README.md"
 license = "LicenseRef-Remix-Icon-1.0"
+publish = true
 
 [dependencies]
-gpui-kit = { version = "0.12.0", default-features = false, features = ["gpui-pre"] }
+gpui-icons-core = { path = "../core" }
+
+[build-dependencies]
+gpui-icons-build = { path = "../build" }

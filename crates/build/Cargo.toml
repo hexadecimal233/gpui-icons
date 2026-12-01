@@ -1,0 +1,7 @@
+[package]
+name = "gpui-icons-build"
+description = "Shared build-time generator for gpui-icons set crates."
+version.workspace = true
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+publish = false

@@ -1,0 +1,14 @@
+[package]
+name = "gpui-icons-phosphor"
+description = "Complete Phosphor icon set as GPUI data, built on gpui-icons-core."
+version.workspace = true
+edition.workspace = true
+readme = "README.md"
+license = "MIT"
+publish = true
+
+[dependencies]
+gpui-icons-core = { path = "../core" }
+
+[build-dependencies]
+gpui-icons-build = { path = "../build" }

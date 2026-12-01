@@ -1,0 +1,296 @@
+//! Shared base for [`gpui-icons`](https://github.com/) icon sets.
+//!
+//! An icon set contributes data: an enum and a [`IconRecord`] catalog generated
+//! from its official SVG files. Rendering, styling, searching and element
+//! conversion live here once, so set crates do not implement their own icon
+//! elements.
+
+pub use gpui_kit as gpui;
+
+use gpui::{
+    App, IntoElement, RenderOnce, StyleRefinement, Styled, Window, prelude::FluentBuilder, svg,
+};
+
+/// Static identity of one icon set.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct IconSetDescriptor {
+    /// Stable identifier used by catalogs and search results.
+    pub id: &'static str,
+    /// Human-readable name.
+    pub name: &'static str,
+    /// Bundled upstream release.
+    pub version: &'static str,
+    /// License of the bundled icons.
+    pub license: &'static str,
+    /// Upstream project URL.
+    pub source: &'static str,
+    /// Number of entries in the set's catalog, including style variants.
+    pub icon_count: usize,
+}
+
+/// One bundled icon variant.
+#[derive(Clone, Copy, Debug)]
+pub struct IconRecord {
+    /// Set id, matching [`IconSetDescriptor::id`].
+    pub set: &'static str,
+    /// Official icon name.
+    pub name: &'static str,
+    /// Official category, when the upstream set has one.
+    pub category: Option<&'static str>,
+    /// Style axis value, when the set has one (for example a Phosphor weight).
+    pub style: Option<&'static str>,
+    /// Official SVG bytes.
+    pub svg: &'static [u8],
+}
+
+impl IconRecord {
+    /// Whether every whitespace-separated term appears in the name, category,
+    /// style or set id. Matching is ASCII case-insensitive.
+    pub fn matches(&self, query: &str) -> bool {
+        let terms: Vec<String> = query
+            .split_whitespace()
+            .map(str::to_ascii_lowercase)
+            .collect();
+        if terms.is_empty() {
+            return true;
+        }
+
+        terms.iter().all(|term| {
+            self.name.contains(term.as_str())
+                || self
+                    .category
+                    .is_some_and(|value| value.to_ascii_lowercase().contains(term.as_str()))
+                || self
+                    .style
+                    .is_some_and(|value| value.to_ascii_lowercase().contains(term.as_str()))
+                || self.set.contains(term.as_str())
+        })
+    }
+}
+
+/// A set catalog paired with its descriptor.
+#[derive(Clone, Copy, Debug)]
+pub struct SetCatalog {
+    pub descriptor: &'static IconSetDescriptor,
+    pub icons: &'static [IconRecord],
+}
+
+/// The data every icon in a set exposes.
+pub trait IconData {
+    fn official_name(&self) -> &'static str;
+    fn category(&self) -> Option<&'static str>;
+    fn style(&self) -> Option<&'static str>;
+    fn svg(&self) -> &'static [u8];
+}
+
+impl IconData for IconRecord {
+    fn official_name(&self) -> &'static str {
+        self.name
+    }
+
+    fn category(&self) -> Option<&'static str> {
+        self.category
+    }
+
+    fn style(&self) -> Option<&'static str> {
+        self.style
+    }
+
+    fn svg(&self) -> &'static [u8] {
+        self.svg
+    }
+}
+
+impl IconData for &'static IconRecord {
+    fn official_name(&self) -> &'static str {
+        self.name
+    }
+
+    fn category(&self) -> Option<&'static str> {
+        self.category
+    }
+
+    fn style(&self) -> Option<&'static str> {
+        self.style
+    }
+
+    fn svg(&self) -> &'static [u8] {
+        self.svg
+    }
+}
+
+/// The single icon element used by every set.
+///
+/// It inherits the surrounding font size and text color; any [`Styled`] method
+/// can override them.
+pub struct Icon<D: IconData + 'static> {
+    data: D,
+    style: StyleRefinement,
+}
+
+impl<D: IconData + 'static> Icon<D> {
+    pub fn new(data: D) -> Self {
+        Self {
+            data,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub fn data(&self) -> &D {
+        &self.data
+    }
+
+    pub fn with_data(mut self, data: D) -> Self {
+        self.data = data;
+        self
+    }
+}
+
+impl<D: IconData + 'static> Styled for Icon<D> {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+impl<D: IconData + 'static> RenderOnce for Icon<D> {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let text_size = window.text_style().font_size.to_pixels(window.rem_size());
+        let has_size = self.style.size.width.is_some() || self.style.size.height.is_some();
+        let mut style = self.style;
+        if style.text.color.is_none() {
+            style.text.color = Some(window.text_style().color);
+        }
+
+        svg()
+            .map(|mut element| {
+                *element.style() = style;
+                element
+            })
+            .flex_shrink_0()
+            .when(!has_size, |element| element.size(text_size))
+            .data(self.data.svg())
+    }
+}
+
+impl<D: IconData + 'static> IntoElement for Icon<D> {
+    type Element = gpui::ViewElement<Self>;
+
+    fn into_element(self) -> Self::Element {
+        gpui::ViewElement::new(self)
+    }
+}
+
+/// Validate a generated catalog. Set crates call this from their tests.
+pub fn validate_catalog(set_id: &str, catalog: &[IconRecord]) {
+    assert!(!catalog.is_empty(), "{set_id} catalog is empty");
+
+    let mut seen = std::collections::HashSet::new();
+    for record in catalog {
+        assert_eq!(record.set, set_id, "{} has the wrong set id", record.name);
+        assert!(!record.name.is_empty(), "{set_id} contains an empty name");
+        assert!(
+            seen.insert((record.name, record.style)),
+            "{set_id} contains duplicate name/style: {} {:?}",
+            record.name,
+            record.style
+        );
+        assert!(
+            svg_is_complete(record.svg),
+            "{set_id}/{} is not a complete SVG document",
+            record.name
+        );
+    }
+}
+
+fn svg_is_complete(source: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(source) else {
+        return false;
+    };
+    let start = text.trim_start();
+    let body = start
+        .strip_prefix("<!--")
+        .and_then(|rest| rest.find("-->").map(|end| &rest[end + 3..]))
+        .map(str::trim_start)
+        .unwrap_or(start);
+    body.starts_with("<svg") && text.trim_end().ends_with("</svg>")
+}
+
+/// Implement GPUI element conversion for one icon key type.
+#[macro_export]
+macro_rules! impl_icon_element {
+    ($type:ty) => {
+        impl $crate::gpui::IntoElement for $type {
+            type Element = $crate::gpui::AnyElement;
+
+            fn into_element(self) -> Self::Element {
+                $crate::gpui::IntoElement::into_any_element($crate::Icon::new(self))
+            }
+        }
+
+        impl $crate::gpui::RenderOnce for $type {
+            fn render(
+                self,
+                _: &mut $crate::gpui::Window,
+                _: &mut $crate::gpui::App,
+            ) -> impl $crate::gpui::IntoElement {
+                $crate::Icon::new(self)
+            }
+        }
+    };
+}
+
+/// Tests every data-only icon set shares.
+#[macro_export]
+macro_rules! icon_set_tests {
+    ($type:ty, $set:literal) => {
+        #[cfg(test)]
+        mod tests {
+            use super::*;
+
+            #[test]
+            fn catalog_is_valid() {
+                $crate::validate_catalog($set, CATALOG);
+            }
+
+            #[test]
+            fn names_round_trip() {
+                for icon in <$type>::ALL.iter().copied() {
+                    assert_eq!(<$type>::from_name(icon.name()), Some(icon));
+                }
+            }
+        }
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SVG: &[u8] = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+
+    fn record(name: &'static str, category: Option<&'static str>) -> IconRecord {
+        IconRecord {
+            set: "test",
+            name,
+            category,
+            style: None,
+            svg: SVG,
+        }
+    }
+
+    #[test]
+    fn search_matches_name_category_and_terms() {
+        let arrow = record("arrow-left-line", Some("Arrows"));
+        assert!(arrow.matches(""));
+        assert!(arrow.matches("ARROW"));
+        assert!(arrow.matches("left arrows"));
+        assert!(!arrow.matches("heart"));
+    }
+
+    #[test]
+    fn catalog_validation_rejects_duplicates() {
+        let catalog = [record("one", None), record("one", None)];
+        let result = std::panic::catch_unwind(|| validate_catalog("test", &catalog));
+        assert!(result.is_err());
+    }
+}

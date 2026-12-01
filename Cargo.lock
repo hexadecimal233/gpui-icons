@@ -2033,10 +2033,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "gpui-icons"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-core",
+ "gpui-icons-kubai",
+ "gpui-icons-lucide",
+ "gpui-icons-phosphor",
+ "gpui-icons-remix",
+]
+
+[[package]]
+name = "gpui-icons-build"
+version = "0.1.0"
+
+[[package]]
+name = "gpui-icons-core"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
+]
+
+[[package]]
+name = "gpui-icons-kubai"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-build",
+ "gpui-icons-core",
+]
+
+[[package]]
+name = "gpui-icons-lucide"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-build",
+ "gpui-icons-core",
+]
+
+[[package]]
+name = "gpui-icons-phosphor"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-build",
+ "gpui-icons-core",
+]
+
+[[package]]
 name = "gpui-icons-preview"
 version = "0.1.0"
 dependencies = [
- "gpui-icons-remix",
+ "gpui-icons",
  "gpui-kit",
 ]
 
@@ -2044,7 +2090,8 @@ dependencies = [
 name = "gpui-icons-remix"
 version = "0.1.0"
 dependencies = [
- "gpui-kit",
+ "gpui-icons-build",
+ "gpui-icons-core",
 ]
 
 [[package]]

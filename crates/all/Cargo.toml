@@ -1,0 +1,23 @@
+[package]
+name = "gpui-icons"
+description = "GPUI icon sets with one shared element and catalog model."
+version.workspace = true
+edition.workspace = true
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+publish = true
+
+[features]
+default = ["remix"]
+all = ["remix", "phosphor", "lucide", "kubai"]
+remix = ["dep:gpui-icons-remix"]
+phosphor = ["dep:gpui-icons-phosphor"]
+lucide = ["dep:gpui-icons-lucide"]
+kubai = ["dep:gpui-icons-kubai"]
+
+[dependencies]
+gpui-icons-core = { path = "../core" }
+gpui-icons-remix = { path = "../remix", optional = true }
+gpui-icons-phosphor = { path = "../phosphor", optional = true }
+gpui-icons-lucide = { path = "../lucide", optional = true }
+gpui-icons-kubai = { path = "../kubai", optional = true }
