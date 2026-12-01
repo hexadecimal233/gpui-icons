@@ -477,6 +477,12 @@ fn finish(
         );
     }
     assert!(!entries.is_empty(), "{label}: {enum_name} has no icons");
+    assert_eq!(
+        entries.len(),
+        expected_count,
+        "{label}: expected {expected_count} icons, found {}",
+        entries.len()
+    );
 }
 
 fn pascal_case(value: &str) -> String {
