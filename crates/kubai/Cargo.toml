@@ -4,7 +4,6 @@ description = "Complete Kubai Icons line set as GPUI data, built on gpui-icons-c
 version.workspace = true
 edition.workspace = true
 readme = "README.md"
-include = ["src/**", "assets/**", "build.rs", "Cargo.toml", "README.md", "LICENSE-*"]
 license = "MIT"
 
 [features]
