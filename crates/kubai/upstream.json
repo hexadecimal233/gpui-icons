@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "set": "kubai",
+  "source": {
+    "kind": "github",
+    "repo": "kubai087/kubai-icons",
+    "branch": "master",
+    "commit": "4c14a6f1825a4364f1114028c9934086aa1697a8"
+  },
+  "layout": {
+    "kind": "kubai-line",
+    "icons": "assets/icons",
+    "names": "assets/kubai-names.txt",
+    "license": "LICENSE-KUBAI",
+    "variants": [
+      "outline",
+      "line-duo",
+      "fill",
+      "solid-tint"
+    ]
+  },
+  "license": "MIT"
+}

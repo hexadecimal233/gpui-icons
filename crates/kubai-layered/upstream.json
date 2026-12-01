@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "set": "kubai-layered",
+  "source": {
+    "kind": "npm",
+    "package": "kubai-icons-static",
+    "version": "0.20.0",
+    "integrity": "sha512-+cIBqbhyqkuMTuJX4FyZj5o5mwtTCnu0j1gpI7vmeBd549hTE0aiooG+PIDA72RnMAGIYfi8MzD6ofCQ3jCs5g=="
+  },
+  "layout": {
+    "kind": "kubai-layered",
+    "icons": "assets/icons",
+    "names": "assets/kubai-layered-names.txt",
+    "license": "LICENSE-KUBAI",
+    "variants": [
+      "color",
+      "soft"
+    ]
+  },
+  "license": "MIT"
+}

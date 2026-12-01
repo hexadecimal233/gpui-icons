@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "set": "lucide",
+  "source": {
+    "kind": "npm",
+    "package": "lucide-static",
+    "version": "1.85.0",
+    "integrity": "sha512-xDHdPDFEPWlgdMyA0molkUwcqZQMo5mTO0TTAMa1gymr3VeGs7LMZjwrsIDwP4yUAqYuImaOyN0t1Ek54+HusQ=="
+  },
+  "layout": {
+    "kind": "lucide",
+    "icons": "assets/icons",
+    "names": "assets/lucide-names.txt",
+    "license": "LICENSE-LUCIDE"
+  },
+  "license": "ISC"
+}

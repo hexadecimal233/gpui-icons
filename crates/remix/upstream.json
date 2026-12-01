@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "set": "remix",
+  "source": {
+    "kind": "npm",
+    "package": "remixicon",
+    "version": "4.9.1",
+    "integrity": "sha512-36gLSoujkabnCFZFDyP17VNh9piuBA/rsXUb4auSJWLGsHVXtmxLj/EM5FjaEAGnk8oIAj1Azob/DZ2N+90lAQ=="
+  },
+  "layout": {
+    "kind": "remix",
+    "icons": "assets/icons",
+    "names": "assets/remixicon-names.txt",
+    "license": "LICENSE-REMIX"
+  },
+  "license": "LicenseRef-Remix-Icon-1.0"
+}

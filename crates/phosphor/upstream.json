@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "set": "phosphor",
+  "source": {
+    "kind": "npm",
+    "package": "@phosphor-icons/core",
+    "version": "2.1.1",
+    "integrity": "sha512-v4ARvrip4qBCImOE5rmPUylOEK4iiED9ZyKjcvzuezqMaiRASCHKcRIuvvxL/twvLpkfnEODCOJp5dM4eZilxQ=="
+  },
+  "layout": {
+    "kind": "phosphor",
+    "icons": "assets/icons",
+    "names": "assets/phosphor-names.txt",
+    "license": "LICENSE-PHOSPHOR",
+    "weights": [
+      "thin",
+      "light",
+      "regular",
+      "bold",
+      "fill",
+      "duotone"
+    ]
+  },
+  "license": "MIT"
+}
