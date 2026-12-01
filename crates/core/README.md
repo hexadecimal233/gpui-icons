@@ -4,11 +4,10 @@ Shared base for the `gpui-icons` sets: the single `Icon` element, `IconData`,
 `IconRecord`, catalog search and validation.
 
 ```rust
-use gpui_icons_core::{Icon, IconRecord};
+use gpui_icons_core::Icon;
+use gpui_icons_remix::RemixIcon;
 
-let record: &'static IconRecord = &CATALOG[0];
-div().child(Icon::new(record));
+div().child(Icon::new(RemixIcon::ArrowLeftLine));
 ```
 
-The crate defaults to the `gpui-pre` backend and exposes `gpui-fast`; set crates
-forward both, and an application can disable defaults to build fast-only.
+The crate defaults to the `gpui-pre` backend and exposes `gpui-fast`.

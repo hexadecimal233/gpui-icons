@@ -37,10 +37,8 @@ such as `arrow-down-0-1` and `arrow-down-01` stay distinct.
 
 ## Assets
 
-`assets/icons` is the unmodified `icons` directory of the official
-`remixicon` 4.9.1 npm package; `assets/remixicon-names.txt` lists every official
-name. `build.rs` delegates to `gpui-icons-build`, which generates the catalog
-and fails if the vendored files and the manifest diverge.
+`assets/icons` is the official `remixicon` 4.9.1 `icons` directory;
+`assets/remixicon-names.txt` lists every official name.
 
 ## License
 

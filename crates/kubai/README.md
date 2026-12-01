@@ -11,8 +11,7 @@ use gpui_icons::Icon;
 Icon::new(KubaiIcon::ArrowLeft);
 ```
 
-Each icon is a static SVG generated from the official line definitions with the
-source project's `lineStill` renderer. `CATALOG` records retain the official
-Kubai category.
+Each icon is a static SVG generated from the official line definitions.
+`CATALOG` records retain the official Kubai category.
 
 The icons are MIT licensed; see `LICENSE-KUBAI`.

@@ -1,15 +1,15 @@
 //! Complete Phosphor icon set as GPUI data.
 //!
-//! `PhosphorIcon` carries an icon name and renders at the regular weight.
-//! [`Phosphor`] pairs a name with a [`Weight`] when another weight is needed.
+//! `PhosphorIcon` carries an icon name and renders at the regular variant.
+//! [`Phosphor`] pairs a name with a [`Variant`] when another variant is needed.
 //!
 //! ```rust,ignore
 //! use gpui_icons_core::Icon;
-//! use gpui_icons_phosphor::{Phosphor, PhosphorIcon, Weight};
+//! use gpui_icons_phosphor::{Phosphor, PhosphorIcon, Variant};
 //!
 //! div()
 //!     .child(Icon::new(PhosphorIcon::Acorn))
-//!     .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, Weight::Bold)));
+//!     .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, Variant::Bold)));
 //! ```
 
 mod generated;
@@ -45,35 +45,35 @@ mod tests {
     }
 
     #[test]
-    fn every_icon_has_every_weight() {
-        assert_eq!(CATALOG.len(), PhosphorIcon::COUNT * Weight::COUNT);
+    fn every_icon_has_every_variant() {
+        assert_eq!(CATALOG.len(), PhosphorIcon::COUNT * Variant::COUNT);
 
         for icon in PhosphorIcon::ALL.iter().copied() {
-            for weight in Weight::ALL.iter().copied() {
-                let phosphor = Phosphor::new(icon, weight);
+            for variant in Variant::ALL.iter().copied() {
+                let phosphor = Phosphor::new(icon, variant);
                 assert_eq!(phosphor.name(), icon.name());
-                assert_eq!(phosphor.style(), Some(weight.label()));
+                assert_eq!(phosphor.style(), Some(variant.label()));
                 assert!(!phosphor.svg().is_empty());
             }
         }
     }
 
     #[test]
-    fn names_and_weights_round_trip() {
+    fn names_and_variants_round_trip() {
         for icon in PhosphorIcon::ALL.iter().copied() {
             assert_eq!(PhosphorIcon::from_name(icon.name()), Some(icon));
         }
-        for weight in Weight::ALL.iter().copied() {
-            assert_eq!(Weight::from_name(weight.label()), Some(weight));
+        for variant in Variant::ALL.iter().copied() {
+            assert_eq!(Variant::from_name(variant.label()), Some(variant));
         }
     }
 
     #[test]
-    fn default_weight_is_regular() {
-        assert_eq!(Weight::default(), Weight::Regular);
+    fn default_variant_is_regular() {
+        assert_eq!(Variant::default(), Variant::Regular);
         assert_eq!(
             PhosphorIcon::Acorn.svg(),
-            Phosphor::new(PhosphorIcon::Acorn, Weight::Regular).svg()
+            Phosphor::new(PhosphorIcon::Acorn, Variant::Regular).svg()
         );
     }
 }

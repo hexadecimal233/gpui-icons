@@ -66,13 +66,13 @@ pub fn generate_set(spec: SetSpec<'_>) {
     write_output(&code);
 }
 
-/// Generate `OUT_DIR/icon_set.rs` for a set with a weight/style axis.
-pub fn generate_weighted(
+/// Generate `OUT_DIR/icon_set.rs` for a set with a variant/style axis.
+pub fn generate_variants(
     enum_name: &str,
     set_id: &str,
     icons_dir: &str,
     manifest: &str,
-    weights: &[&str],
+    variants: &[&str],
 ) {
     let root = manifest_dir();
     let icons_root = root.join(icons_dir);
@@ -80,39 +80,39 @@ pub fn generate_weighted(
 
     let expected = read_manifest(&root.join(manifest));
     assert!(
-        !weights.is_empty(),
-        "a weighted set needs at least one style"
+        !variants.is_empty(),
+        "a varianted set needs at least one style"
     );
 
-    let mut by_weight = Vec::new();
-    for weight in weights {
-        let mut entries = scan(&root, &icons_root.join(weight), Layout::Flat, None);
-        if *weight != "regular" {
-            strip_weight_suffix(&mut entries, weight);
+    let mut by_variant = Vec::new();
+    for variant in variants {
+        let mut entries = scan(&root, &icons_root.join(variant), Layout::Flat, None);
+        if *variant != "regular" {
+            strip_variant_suffix(&mut entries, variant);
         }
         finish(
             &mut entries,
             &expected,
             enum_name,
-            &format!("{set_id}/{weight}"),
+            &format!("{set_id}/{variant}"),
         );
-        by_weight.push(entries);
+        by_variant.push(entries);
     }
 
     assert!(
-        weights.contains(&"regular"),
-        "weighted sets need a regular weight"
+        variants.contains(&"regular"),
+        "varianted sets need a regular variant"
     );
-    let first = &by_weight[0];
+    let first = &by_variant[0];
     let names: Vec<String> = first.iter().map(|entry| entry.official.clone()).collect();
-    let variants: Vec<String> = first.iter().map(|entry| entry.variant.clone()).collect();
+    let icon_variants: Vec<String> = first.iter().map(|entry| entry.variant.clone()).collect();
 
     let mut code = String::new();
     write_header(&mut code);
-    write_enum_from_names(&mut code, enum_name, &variants);
+    write_enum_from_names(&mut code, enum_name, &icon_variants);
 
-    for (weight, entries) in weights.iter().zip(by_weight.iter()) {
-        let const_name = weight.to_ascii_uppercase();
+    for (variant, entries) in variants.iter().zip(by_variant.iter()) {
+        let const_name = variant.to_ascii_uppercase();
         writeln!(
             code,
             "const {const_name}: [&'static [u8]; {}] = [",
@@ -132,21 +132,26 @@ pub fn generate_weighted(
     }
 
     writeln!(code, "impl {enum_name} {{").unwrap();
+    writeln!(code, "    /// Number of icon names in this set.").unwrap();
     writeln!(code, "    pub const COUNT: usize = {};", names.len()).unwrap();
+    writeln!(code, "    /// Every icon name, in official name order.").unwrap();
     writeln!(code, "    pub const ALL: &'static [Self] = &[").unwrap();
-    for variant in &variants {
+    for variant in &icon_variants {
         writeln!(code, "        Self::{variant},").unwrap();
     }
     writeln!(code, "    ];").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Official icon name.").unwrap();
     writeln!(code, "    pub const fn name(self) -> &'static str {{").unwrap();
     writeln!(code, "        NAMES[self as usize]").unwrap();
     writeln!(code, "    }}").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// SVG source at the regular variant.").unwrap();
     writeln!(code, "    pub const fn svg(self) -> &'static [u8] {{").unwrap();
     writeln!(code, "        REGULAR[self as usize]").unwrap();
     writeln!(code, "    }}").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Look up a variant by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(
         code,
@@ -177,7 +182,7 @@ pub fn generate_weighted(
     .unwrap();
     writeln!(
         code,
-        "    fn style(&self) -> Option<&'static str> {{ Some(Weight::Regular.label()) }}"
+        "    fn style(&self) -> Option<&'static str> {{ Some(Variant::Regular.label()) }}"
     )
     .unwrap();
     writeln!(
@@ -188,49 +193,55 @@ pub fn generate_weighted(
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "/// Weight of a Phosphor icon.").unwrap();
+    writeln!(code, "/// Visual variant of a Phosphor icon.").unwrap();
+    writeln!(code, "///").unwrap();
+    writeln!(code, "/// Upstream documentation calls these weights.").unwrap();
     writeln!(
         code,
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
     )
     .unwrap();
     writeln!(code, "#[repr(u8)]").unwrap();
-    writeln!(code, "pub enum Weight {{").unwrap();
-    for weight in weights {
-        writeln!(code, "    {},", variant_name(weight)).unwrap();
+    writeln!(code, "pub enum Variant {{").unwrap();
+    for variant in variants {
+        writeln!(code, "    {},", variant_name(variant)).unwrap();
     }
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl Weight {{").unwrap();
-    writeln!(code, "    pub const COUNT: usize = {};", weights.len()).unwrap();
+    writeln!(code, "impl Variant {{").unwrap();
+    writeln!(code, "    /// Number of variants.").unwrap();
+    writeln!(code, "    pub const COUNT: usize = {};", variants.len()).unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Every variant.").unwrap();
     writeln!(code, "    pub const ALL: &'static [Self] = &[").unwrap();
-    for weight in weights {
-        writeln!(code, "        Self::{},", variant_name(weight)).unwrap();
+    for variant in variants {
+        writeln!(code, "        Self::{},", variant_name(variant)).unwrap();
     }
     writeln!(code, "    ];").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Official lowercase name.").unwrap();
     writeln!(code, "    pub const fn label(self) -> &'static str {{").unwrap();
     writeln!(code, "        match self {{").unwrap();
-    for weight in weights {
+    for variant in variants {
         writeln!(
             code,
-            "            Self::{} => {weight:?},",
-            variant_name(weight)
+            "            Self::{} => {variant:?},",
+            variant_name(variant)
         )
         .unwrap();
     }
     writeln!(code, "        }}").unwrap();
     writeln!(code, "    }}").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Look up a variant by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(code, "        match name {{").unwrap();
-    for weight in weights {
+    for variant in variants {
         writeln!(
             code,
-            "            {weight:?} => Some(Self::{}),",
-            variant_name(weight)
+            "            {variant:?} => Some(Self::{}),",
+            variant_name(variant)
         )
         .unwrap();
     }
@@ -242,12 +253,12 @@ pub fn generate_weighted(
 
     writeln!(
         code,
-        "impl Default for Weight {{ fn default() -> Self {{ Self::Regular }} }}"
+        "impl Default for Variant {{ fn default() -> Self {{ Self::Regular }} }}"
     )
     .unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "/// A Phosphor icon at a specific weight.").unwrap();
+    writeln!(code, "/// A Phosphor icon at a specific variant.").unwrap();
     writeln!(
         code,
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
@@ -255,29 +266,38 @@ pub fn generate_weighted(
     .unwrap();
     writeln!(code, "pub struct Phosphor {{").unwrap();
     writeln!(code, "    pub icon: {enum_name},").unwrap();
-    writeln!(code, "    pub weight: Weight,").unwrap();
+    writeln!(code, "    pub variant: Variant,").unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
     writeln!(code, "impl Phosphor {{").unwrap();
+    writeln!(code, "    /// Pair an icon name with a variant.").unwrap();
     writeln!(
         code,
-        "    pub const fn new(icon: {enum_name}, weight: Weight) -> Self {{ Self {{ icon, weight }} }}"
+        "    pub const fn new(icon: {enum_name}, variant: Variant) -> Self {{ Self {{ icon, variant }} }}"
     )
     .unwrap();
+    writeln!(code, "    /// Official icon name.").unwrap();
     writeln!(
         code,
         "    pub const fn name(self) -> &'static str {{ self.icon.name() }}"
     )
     .unwrap();
+    writeln!(code, "    /// The selected variant.").unwrap();
+    writeln!(
+        code,
+        "    pub const fn variant(self) -> Variant {{ self.variant }}"
+    )
+    .unwrap();
+    writeln!(code, "    /// SVG source for the selected variant.").unwrap();
     writeln!(code, "    pub const fn svg(self) -> &'static [u8] {{").unwrap();
-    writeln!(code, "        match self.weight {{").unwrap();
-    for weight in weights {
+    writeln!(code, "        match self.variant {{").unwrap();
+    for variant in variants {
         writeln!(
             code,
-            "            Weight::{} => {}[self.icon as usize],",
-            variant_name(weight),
-            weight.to_ascii_uppercase()
+            "            Variant::{} => {}[self.icon as usize],",
+            variant_name(variant),
+            variant.to_ascii_uppercase()
         )
         .unwrap();
     }
@@ -299,7 +319,7 @@ pub fn generate_weighted(
     .unwrap();
     writeln!(
         code,
-        "    fn style(&self) -> Option<&'static str> {{ Some(self.weight.label()) }}"
+        "    fn style(&self) -> Option<&'static str> {{ Some(self.variant.label()) }}"
     )
     .unwrap();
     writeln!(
@@ -310,18 +330,20 @@ pub fn generate_weighted(
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
+    writeln!(code, "/// Every icon as a searchable record.").unwrap();
+    writeln!(code, "/// Every icon/variant pair as a searchable record.").unwrap();
     writeln!(
         code,
         "pub const CATALOG: &[::gpui_icons_core::IconRecord] = &["
     )
     .unwrap();
     for (index, name) in names.iter().enumerate() {
-        for weight in weights {
+        for variant in variants {
             writeln!(
                 code,
                 "    ::gpui_icons_core::IconRecord {{ set: {set_id:?}, name: {name:?}, category: None, style: Some({:?}), svg: {}[{}] }},",
-                weight,
-                weight.to_ascii_uppercase(),
+                variant,
+                variant.to_ascii_uppercase(),
                 index
             )
             .unwrap();
@@ -478,8 +500,8 @@ fn pascal_case(value: &str) -> String {
     out
 }
 
-fn strip_weight_suffix(entries: &mut [Entry], weight: &str) {
-    let suffix = format!("-{weight}");
+fn strip_variant_suffix(entries: &mut [Entry], variant: &str) {
+    let suffix = format!("-{variant}");
     for entry in entries {
         if let Some(base) = entry.official.strip_suffix(&suffix) {
             entry.official = base.to_owned();
@@ -514,6 +536,7 @@ fn write_enum(code: &mut String, enum_name: &str, entries: &[Entry]) {
 }
 
 fn write_enum_from_names(code: &mut String, enum_name: &str, variants: &[String]) {
+    writeln!(code, "/// Icons bundled by this set.").unwrap();
     writeln!(
         code,
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
@@ -529,6 +552,8 @@ fn write_enum_from_names(code: &mut String, enum_name: &str, variants: &[String]
 }
 
 fn write_catalog(code: &mut String, set_id: &str, entries: &[Entry]) {
+    writeln!(code, "/// Every icon as a searchable record.").unwrap();
+    writeln!(code, "/// Every icon/variant pair as a searchable record.").unwrap();
     writeln!(
         code,
         "pub const CATALOG: &[::gpui_icons_core::IconRecord] = &["
@@ -561,19 +586,23 @@ fn write_single_impls(
     categories: &[String],
 ) {
     writeln!(code, "impl {enum_name} {{").unwrap();
+    writeln!(code, "    /// Number of bundled icons.").unwrap();
     writeln!(code, "    pub const COUNT: usize = {};", entries.len()).unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Every bundled icon, in official name order.").unwrap();
     writeln!(code, "    pub const ALL: &'static [Self] = &[").unwrap();
     for entry in entries {
         writeln!(code, "        Self::{},", entry.variant).unwrap();
     }
     writeln!(code, "    ];").unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Official icon name, such as `arrow-left`.").unwrap();
     writeln!(
         code,
         "    pub const fn name(self) -> &'static str {{ CATALOG[self as usize].name }}"
     )
     .unwrap();
+    writeln!(code, "    /// Official category, when the set has one.").unwrap();
     writeln!(
         code,
         "    pub const fn category(self) -> Option<&'static str> {{ CATALOG[self as usize].category }}"
@@ -581,15 +610,23 @@ fn write_single_impls(
     .unwrap();
     writeln!(
         code,
+        "    /// Style or variant value, when the set has one."
+    )
+    .unwrap();
+    writeln!(
+        code,
         "    pub const fn style(self) -> Option<&'static str> {{ CATALOG[self as usize].style }}"
     )
     .unwrap();
+    writeln!(code, "    /// Official SVG source.").unwrap();
     writeln!(
         code,
         "    pub const fn svg(self) -> &'static [u8] {{ CATALOG[self as usize].svg }}"
     )
     .unwrap();
     writeln!(code).unwrap();
+    writeln!(code, "    /// Look up an icon by its official name.").unwrap();
+    writeln!(code, "    /// Look up a variant by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(
         code,

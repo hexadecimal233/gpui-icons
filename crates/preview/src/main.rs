@@ -64,7 +64,7 @@ impl IconColor {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Auto => "auto",
+            Self::Auto => "Auto",
             Self::Accent => "accent",
             Self::Primary => "primary",
             Self::Success => "success",
@@ -113,9 +113,7 @@ struct Preview {
 
 impl Preview {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("Search icons, categories, sets or styles")
-        });
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search icons"));
         let subscription = cx.subscribe(&input, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.refilter(cx);
@@ -184,7 +182,7 @@ impl Render for Preview {
         let mut set_chips = Vec::with_capacity(self.sets.len() + 1);
         set_chips.push(choice_chip(
             "set-all".into(),
-            format!("all {total}"),
+            format!("All {total}"),
             active_set.is_none(),
             cx,
             move |this, cx| {

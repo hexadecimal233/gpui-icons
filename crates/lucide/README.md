@@ -11,8 +11,7 @@ use gpui_icons::Icon;
 Icon::new(LucideIcon::ArrowLeft);
 ```
 
-`LucideIcon` exposes `ALL`, `COUNT`, `name`, `svg`, and `from_name`. Aliases that
-would otherwise collapse to the same Rust identifier are disambiguated by the
-common naming rule instead of being dropped.
+`LucideIcon` exposes `ALL`, `COUNT`, `name`, `svg`, and `from_name`. Every
+official file remains a distinct icon.
 
 The icons are ISC licensed; see `LICENSE-LUCIDE`.

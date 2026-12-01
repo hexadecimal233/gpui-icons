@@ -1,5 +1,5 @@
 fn main() {
-    gpui_icons_build::generate_weighted(
+    gpui_icons_build::generate_variants(
         "PhosphorIcon",
         "phosphor",
         "assets/icons",
