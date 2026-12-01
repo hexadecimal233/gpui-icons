@@ -34,10 +34,31 @@ Sets are Cargo features: `remix`, `phosphor`, `lucide`, `kubai`, or `all`.
 `gpui-icons` enables only `remix` by default, so an application does not embed
 every catalog unless it asks for it.
 
+## GPUI backend
+
+Every icon crate defaults to `gpui-pre` and exposes `gpui-fast`. To build
+fast-only, disable defaults on the icon crates and enable fast:
+
+```toml
+[dependencies]
+gpui-icons = { path = "crates/all", default-features = false, features = ["all", "gpui-fast"] }
+# Your application already needs gpui-kit for `application()`/`init()`:
+gpui-kit = { version = "0.12", default-features = false, features = ["gpui-fast", "component", "assets"] }
+```
+
+```sh
+cargo run -p gpui-icons-preview --no-default-features --features gpui-fast
+```
+
+Leaving the defaults on also compiles with a fast `gpui-kit`, but builds the
+pre backend as well. The icon crates never select GPUI Component; only the
+preview does. That also means the library does not implement GPUI Component's
+`IconNamed` path trait: icons render from embedded SVG data through the shared
+`Icon` element, and `CATALOG` exposes names, categories, styles and bytes.
+
 Every set crate depends on `gpui-icons-core` only. It contributes generated data
 — an enum plus a `CATALOG` table — while the common crate owns rendering,
-styling, search, element conversion and validation. Only the preview crate
-depends on GPUI Component.
+styling, search, element conversion and validation.
 
 ## Preview
 
@@ -47,3 +68,7 @@ cargo run -p gpui-icons-preview
 
 The preview searches names, categories, set ids and style values across all
 enabled sets, with per-set filters and a virtualized grid.
+
+## Reports
+
+Research notes live under `.workspace/` and are intentionally untracked.

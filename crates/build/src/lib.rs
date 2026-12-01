@@ -27,6 +27,7 @@ pub struct SetSpec<'a> {
     pub manifest: &'a str,
     pub layout: Layout,
     pub default_style: Option<&'a str>,
+    pub expected_count: usize,
 }
 
 struct Entry {
@@ -45,7 +46,13 @@ pub fn generate_set(spec: SetSpec<'_>) {
 
     let mut entries = scan(&root, &icons_dir, spec.layout, spec.default_style);
     let expected = read_manifest(&root.join(spec.manifest));
-    finish(&mut entries, &expected, spec.enum_name, spec.set_id);
+    finish(
+        &mut entries,
+        &expected,
+        spec.enum_name,
+        spec.set_id,
+        spec.expected_count,
+    );
 
     let categories: Vec<String> = if matches!(spec.layout, Layout::Category) {
         entries
@@ -73,6 +80,7 @@ pub fn generate_weighted(
     icons_dir: &str,
     manifest: &str,
     weights: &[&str],
+    expected_icons: usize,
 ) {
     let root = manifest_dir();
     let icons_root = root.join(icons_dir);
@@ -95,6 +103,7 @@ pub fn generate_weighted(
             &expected,
             enum_name,
             &format!("{set_id}/{weight}"),
+            expected_icons,
         );
         by_weight.push(entries);
     }
@@ -105,6 +114,12 @@ pub fn generate_weighted(
     );
     let first = &by_weight[0];
     let names: Vec<String> = first.iter().map(|entry| entry.official.clone()).collect();
+    assert_eq!(
+        names.len(),
+        expected_icons,
+        "{set_id}: expected {expected_icons} icons, found {}",
+        names.len()
+    );
     let variants: Vec<String> = first.iter().map(|entry| entry.variant.clone()).collect();
 
     let mut code = String::new();
@@ -422,7 +437,13 @@ fn read_manifest(path: &Path) -> Vec<String> {
     names
 }
 
-fn finish(entries: &mut Vec<Entry>, expected: &[String], enum_name: &str, label: &str) {
+fn finish(
+    entries: &mut Vec<Entry>,
+    expected: &[String],
+    enum_name: &str,
+    label: &str,
+    expected_count: usize,
+) {
     let mut by_name = BTreeMap::new();
     for entry in entries.iter() {
         assert!(

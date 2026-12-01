@@ -5,5 +5,6 @@ fn main() {
         "assets/icons",
         "assets/phosphor-names.txt",
         &["thin", "light", "regular", "bold", "fill", "duotone"],
+        1512,
     );
 }

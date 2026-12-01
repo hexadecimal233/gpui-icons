@@ -7,8 +7,13 @@ readme = "README.md"
 license = "LicenseRef-Remix-Icon-1.0"
 publish = true
 
+[features]
+default = ["gpui-pre"]
+gpui-pre = ["gpui-icons-core/gpui-pre"]
+gpui-fast = ["gpui-icons-core/gpui-fast"]
+
 [dependencies]
-gpui-icons-core = { path = "../core" }
+gpui-icons-core = { path = "../core", default-features = false }
 
 [build-dependencies]
 gpui-icons-build = { path = "../build" }

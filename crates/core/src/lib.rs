@@ -5,6 +5,7 @@
 //! conversion live here once, so set crates do not implement their own icon
 //! elements.
 
+#[doc(hidden)]
 pub use gpui_kit as gpui;
 
 use gpui::{
@@ -180,42 +181,56 @@ impl<D: IconData + 'static> IntoElement for Icon<D> {
     }
 }
 
-/// Validate a generated catalog. Set crates call this from their tests.
-pub fn validate_catalog(set_id: &str, catalog: &[IconRecord]) {
-    assert!(!catalog.is_empty(), "{set_id} catalog is empty");
+#[doc(hidden)]
+pub mod __private {
+    use super::*;
 
-    let mut seen = std::collections::HashSet::new();
-    for record in catalog {
-        assert_eq!(record.set, set_id, "{} has the wrong set id", record.name);
-        assert!(!record.name.is_empty(), "{set_id} contains an empty name");
-        assert!(
-            seen.insert((record.name, record.style)),
-            "{set_id} contains duplicate name/style: {} {:?}",
-            record.name,
-            record.style
-        );
-        assert!(
-            svg_is_complete(record.svg),
-            "{set_id}/{} is not a complete SVG document",
-            record.name
-        );
+    pub fn validate_catalog(set_id: &str, catalog: &[IconRecord]) {
+        assert!(!catalog.is_empty(), "{set_id} catalog is empty");
+
+        let mut seen = std::collections::HashSet::new();
+        for record in catalog {
+            assert_eq!(record.set, set_id, "{} has the wrong set id", record.name);
+            assert!(!record.name.is_empty(), "{set_id} contains an empty name");
+            assert!(
+                seen.insert((record.name, record.style)),
+                "{set_id} contains duplicate name/style: {} {:?}",
+                record.name,
+                record.style
+            );
+            assert!(
+                svg_is_complete(record.svg),
+                "{set_id}/{} is not a complete SVG document",
+                record.name
+            );
+        }
+    }
+
+    pub fn svg_is_complete(source: &[u8]) -> bool {
+        let Ok(text) = std::str::from_utf8(source) else {
+            return false;
+        };
+        let start = text.trim_start();
+        let body = start
+            .strip_prefix("<!--")
+            .and_then(|rest| rest.find("-->").map(|end| &rest[end + 3..]))
+            .map(str::trim_start)
+            .unwrap_or(start);
+        body.starts_with("<svg") && text.trim_end().ends_with("</svg>")
+    }
+
+    pub fn assert_svgs_parse(catalog: &[IconRecord]) {
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(()));
+        for record in catalog {
+            renderer
+                .parse_svg(record.svg)
+                .unwrap_or_else(|error| panic!("{}/{}: {error}", record.set, record.name));
+        }
     }
 }
 
-fn svg_is_complete(source: &[u8]) -> bool {
-    let Ok(text) = std::str::from_utf8(source) else {
-        return false;
-    };
-    let start = text.trim_start();
-    let body = start
-        .strip_prefix("<!--")
-        .and_then(|rest| rest.find("-->").map(|end| &rest[end + 3..]))
-        .map(str::trim_start)
-        .unwrap_or(start);
-    body.starts_with("<svg") && text.trim_end().ends_with("</svg>")
-}
-
 /// Implement GPUI element conversion for one icon key type.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! impl_icon_element {
     ($type:ty) => {
@@ -240,6 +255,7 @@ macro_rules! impl_icon_element {
 }
 
 /// Tests every data-only icon set shares.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! icon_set_tests {
     ($type:ty, $set:literal) => {
@@ -249,7 +265,12 @@ macro_rules! icon_set_tests {
 
             #[test]
             fn catalog_is_valid() {
-                $crate::validate_catalog($set, CATALOG);
+                $crate::__private::validate_catalog($set, CATALOG);
+            }
+
+            #[test]
+            fn svgs_parse_with_gpui() {
+                $crate::__private::assert_svgs_parse(CATALOG);
             }
 
             #[test]
@@ -290,7 +311,7 @@ mod tests {
     #[test]
     fn catalog_validation_rejects_duplicates() {
         let catalog = [record("one", None), record("one", None)];
-        let result = std::panic::catch_unwind(|| validate_catalog("test", &catalog));
+        let result = std::panic::catch_unwind(|| __private::validate_catalog("test", &catalog));
         assert!(result.is_err());
     }
 }

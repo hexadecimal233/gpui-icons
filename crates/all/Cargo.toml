@@ -3,21 +3,35 @@ name = "gpui-icons"
 description = "GPUI icon sets with one shared element and catalog model."
 version.workspace = true
 edition.workspace = true
-readme = "README.md"
 license = "MIT OR Apache-2.0"
+readme = "README.md"
 publish = true
 
 [features]
-default = ["remix"]
+default = ["remix", "gpui-pre"]
 all = ["remix", "phosphor", "lucide", "kubai"]
+gpui-pre = [
+  "gpui-icons-core/gpui-pre",
+  "gpui-icons-remix?/gpui-pre",
+  "gpui-icons-phosphor?/gpui-pre",
+  "gpui-icons-lucide?/gpui-pre",
+  "gpui-icons-kubai?/gpui-pre",
+]
+gpui-fast = [
+  "gpui-icons-core/gpui-fast",
+  "gpui-icons-remix?/gpui-fast",
+  "gpui-icons-phosphor?/gpui-fast",
+  "gpui-icons-lucide?/gpui-fast",
+  "gpui-icons-kubai?/gpui-fast",
+]
 remix = ["dep:gpui-icons-remix"]
 phosphor = ["dep:gpui-icons-phosphor"]
 lucide = ["dep:gpui-icons-lucide"]
 kubai = ["dep:gpui-icons-kubai"]
 
 [dependencies]
-gpui-icons-core = { path = "../core" }
-gpui-icons-remix = { path = "../remix", optional = true }
-gpui-icons-phosphor = { path = "../phosphor", optional = true }
-gpui-icons-lucide = { path = "../lucide", optional = true }
-gpui-icons-kubai = { path = "../kubai", optional = true }
+gpui-icons-core = { path = "../core", default-features = false }
+gpui-icons-remix = { path = "../remix", optional = true, default-features = false }
+gpui-icons-phosphor = { path = "../phosphor", optional = true, default-features = false }
+gpui-icons-lucide = { path = "../lucide", optional = true, default-features = false }
+gpui-icons-kubai = { path = "../kubai", optional = true, default-features = false }

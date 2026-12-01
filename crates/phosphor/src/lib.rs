@@ -36,7 +36,12 @@ mod tests {
 
     #[test]
     fn catalog_is_valid() {
-        gpui_icons_core::validate_catalog("phosphor", CATALOG);
+        gpui_icons_core::__private::validate_catalog("phosphor", CATALOG);
+    }
+
+    #[test]
+    fn svgs_parse_with_gpui() {
+        gpui_icons_core::__private::assert_svgs_parse(CATALOG);
     }
 
     #[test]
