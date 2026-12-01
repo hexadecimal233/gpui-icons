@@ -4,8 +4,8 @@ description = "Complete Phosphor icon set as GPUI data, built on gpui-icons-core
 version.workspace = true
 edition.workspace = true
 readme = "README.md"
+include = ["src/**", "assets/**", "build.rs", "Cargo.toml", "README.md", "LICENSE-*"]
 license = "MIT"
-publish = true
 
 [features]
 default = ["gpui-pre"]
@@ -13,7 +13,7 @@ gpui-pre = ["gpui-icons-core/gpui-pre"]
 gpui-fast = ["gpui-icons-core/gpui-fast"]
 
 [dependencies]
-gpui-icons-core = { path = "../core", default-features = false }
+gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }
 
 [build-dependencies]
-gpui-icons-build = { path = "../build" }
+gpui-icons-build = { version = "0.1.0", path = "../build" }

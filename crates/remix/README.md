@@ -1,7 +1,7 @@
 # gpui-icons-remix
 
 Remix Icon 4.9.1 for [GPUI](https://github.com/zed-industries/gpui), as data for
-the shared [`gpui-icons-core`](../core) element. All 3,229 official icons are
+the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) element. All 3,229 official icons are
 bundled.
 
 ```toml
@@ -45,4 +45,4 @@ and fails if the vendored files and the manifest diverge.
 ## License
 
 The bundled icons are licensed under the Remix Icon License 1.0. See
-[LICENSE-REMIX](LICENSE-REMIX) and https://remixicon.com.
+`LICENSE-REMIX` and https://remixicon.com.

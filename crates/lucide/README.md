@@ -1,7 +1,7 @@
 # gpui-icons-lucide
 
 Lucide 1.85.0 for [GPUI](https://github.com/zed-industries/gpui), as data for
-the shared [`gpui-icons-core`](../core) element. All 2,490 official icons are
+the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) element. All 2,490 official icons are
 bundled.
 
 ```rust
@@ -15,4 +15,4 @@ Icon::new(LucideIcon::ArrowLeft);
 would otherwise collapse to the same Rust identifier are disambiguated by the
 common naming rule instead of being dropped.
 
-The icons are ISC licensed; see [LICENSE-LUCIDE](LICENSE-LUCIDE).
+The icons are ISC licensed; see `LICENSE-LUCIDE`.

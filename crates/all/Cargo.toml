@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-publish = true
+include = ["src/**", "Cargo.toml", "README.md"]
 
 [features]
 default = ["remix", "gpui-pre"]
@@ -30,8 +30,8 @@ lucide = ["dep:gpui-icons-lucide"]
 kubai = ["dep:gpui-icons-kubai"]
 
 [dependencies]
-gpui-icons-core = { path = "../core", default-features = false }
-gpui-icons-remix = { path = "../remix", optional = true, default-features = false }
-gpui-icons-phosphor = { path = "../phosphor", optional = true, default-features = false }
-gpui-icons-lucide = { path = "../lucide", optional = true, default-features = false }
-gpui-icons-kubai = { path = "../kubai", optional = true, default-features = false }
+gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }
+gpui-icons-remix = { version = "0.1.0", path = "../remix", optional = true, default-features = false }
+gpui-icons-phosphor = { version = "0.1.0", path = "../phosphor", optional = true, default-features = false }
+gpui-icons-lucide = { version = "0.1.0", path = "../lucide", optional = true, default-features = false }
+gpui-icons-kubai = { version = "0.1.0", path = "../kubai", optional = true, default-features = false }

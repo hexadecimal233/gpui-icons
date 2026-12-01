@@ -1,4 +1,4 @@
-//! Shared base for [`gpui-icons`](https://github.com/) icon sets.
+//! Shared base for [`gpui-icons`](https://crates.io/crates/gpui-icons) icon sets.
 //!
 //! An icon set contributes data: an enum and a [`IconRecord`] catalog generated
 //! from its official SVG files. Rendering, styling, searching and element

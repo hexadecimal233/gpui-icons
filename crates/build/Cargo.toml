@@ -4,4 +4,5 @@ description = "Shared build-time generator for gpui-icons set crates."
 version.workspace = true
 edition.workspace = true
 license = "MIT OR Apache-2.0"
-publish = false
+readme = "README.md"
+include = ["src/**", "Cargo.toml", "README.md"]

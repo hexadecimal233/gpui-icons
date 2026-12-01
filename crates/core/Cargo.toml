@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-publish = true
+include = ["src/**", "Cargo.toml", "README.md"]
 
 [features]
 default = ["gpui-pre"]

@@ -1,7 +1,7 @@
 # gpui-icons
 
 One entry point for GPUI icon sets. The shared element and data model live in
-[`gpui-icons-core`](../core); each set is a feature.
+[`gpui-icons-core`](https://crates.io/crates/gpui-icons-core); each set is a feature.
 
 ```toml
 [dependencies]

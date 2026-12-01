@@ -4,6 +4,7 @@ description = "Searchable browser for every enabled GPUI icon set, built with GP
 version.workspace = true
 edition.workspace = true
 publish = false
+readme = "README.md"
 license = "MIT OR Apache-2.0"
 
 [features]
@@ -12,5 +13,5 @@ gpui-pre = ["gpui-kit/gpui-pre", "gpui-icons/gpui-pre"]
 gpui-fast = ["gpui-kit/gpui-fast", "gpui-icons/gpui-fast"]
 
 [dependencies]
-gpui-icons = { path = "../all", features = ["all"], default-features = false }
+gpui-icons = { version = "0.1.0", path = "../all", features = ["all"], default-features = false }
 gpui-kit = { version = "0.12.0", default-features = false, features = ["component", "assets"] }
