@@ -1,0 +1,9 @@
+{
+  "name": "Kubai Icons (Layered)",
+  "version": "0.20.0",
+  "icon_count": 3105,
+  "variants": ["color", "soft"],
+  "source": "https://www.npmjs.com/package/kubai-icons-static",
+  "homepage": "https://icons.kubai.design",
+  "license": "MIT"
+}

@@ -17,6 +17,10 @@ pub use gpui_icons_core::*;
 
 #[cfg(feature = "kubai")]
 pub use gpui_icons_kubai as kubai;
+#[cfg(feature = "kubai-duotone")]
+pub use gpui_icons_kubai_duotone as kubai_duotone;
+#[cfg(feature = "kubai-layered")]
+pub use gpui_icons_kubai_layered as kubai_layered;
 #[cfg(feature = "lucide")]
 pub use gpui_icons_lucide as lucide;
 #[cfg(feature = "phosphor")]
@@ -47,6 +51,16 @@ pub fn catalog_sets() -> Vec<SetCatalog> {
     sets.push(SetCatalog {
         descriptor: &kubai::DESCRIPTOR,
         icons: kubai::CATALOG,
+    });
+    #[cfg(feature = "kubai-duotone")]
+    sets.push(SetCatalog {
+        descriptor: &kubai_duotone::DESCRIPTOR,
+        icons: kubai_duotone::CATALOG,
+    });
+    #[cfg(feature = "kubai-layered")]
+    sets.push(SetCatalog {
+        descriptor: &kubai_layered::DESCRIPTOR,
+        icons: kubai_layered::CATALOG,
     });
 
     sets

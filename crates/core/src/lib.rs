@@ -9,7 +9,8 @@
 pub use gpui_kit as gpui;
 
 use gpui::{
-    App, IntoElement, RenderOnce, StyleRefinement, Styled, Window, prelude::FluentBuilder, svg,
+    App, Image, ImageFormat, ImageSource, IntoElement, RenderOnce, StyleRefinement, Styled, Window,
+    img, prelude::FluentBuilder, svg,
 };
 
 /// Static identity of one icon set.
@@ -42,6 +43,8 @@ pub struct IconRecord {
     pub style: Option<&'static str>,
     /// Official SVG bytes.
     pub svg: &'static [u8],
+    /// Whether the SVG carries its own colors and must use [`ColorIcon`].
+    pub colorful: bool,
 }
 
 impl IconRecord {
@@ -82,6 +85,11 @@ pub trait IconData {
     fn category(&self) -> Option<&'static str>;
     fn style(&self) -> Option<&'static str>;
     fn svg(&self) -> &'static [u8];
+
+    /// Whether this icon needs [`ColorIcon`] instead of the monochrome [`Icon`].
+    fn is_colorful(&self) -> bool {
+        false
+    }
 }
 
 impl IconData for IconRecord {
@@ -99,6 +107,10 @@ impl IconData for IconRecord {
 
     fn svg(&self) -> &'static [u8] {
         self.svg
+    }
+
+    fn is_colorful(&self) -> bool {
+        self.colorful
     }
 }
 
@@ -118,12 +130,17 @@ impl IconData for &'static IconRecord {
     fn svg(&self) -> &'static [u8] {
         self.svg
     }
+
+    fn is_colorful(&self) -> bool {
+        self.colorful
+    }
 }
 
 /// The single icon element used by every set.
 ///
-/// It inherits the surrounding font size and text color; any [`Styled`] method
-/// can override them.
+/// Monochrome data renders through GPUI's vector SVG mask and inherits the
+/// surrounding font size and text color. Colorful data renders as a full-color
+/// image through [`ColorIcon`]. Any [`Styled`] method can override size.
 pub struct Icon<D: IconData + 'static> {
     data: D,
     style: StyleRefinement,
@@ -155,9 +172,16 @@ impl<D: IconData + 'static> Styled for Icon<D> {
 
 impl<D: IconData + 'static> RenderOnce for Icon<D> {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let Icon { data, style } = self;
+        if data.is_colorful() {
+            let mut color = ColorIcon::new(data);
+            *color.style() = style;
+            return color.into_any_element();
+        }
+
         let text_size = window.text_style().font_size.to_pixels(window.rem_size());
-        let has_size = self.style.size.width.is_some() || self.style.size.height.is_some();
-        let mut style = self.style;
+        let has_size = style.size.width.is_some() || style.size.height.is_some();
+        let mut style = style;
         if style.text.color.is_none() {
             style.text.color = Some(window.text_style().color);
         }
@@ -169,11 +193,71 @@ impl<D: IconData + 'static> RenderOnce for Icon<D> {
             })
             .flex_shrink_0()
             .when(!has_size, |element| element.size(text_size))
-            .data(self.data.svg())
+            .data(data.svg())
+            .into_any_element()
     }
 }
 
 impl<D: IconData + 'static> IntoElement for Icon<D> {
+    type Element = gpui::ViewElement<Self>;
+
+    fn into_element(self) -> Self::Element {
+        gpui::ViewElement::new(self)
+    }
+}
+
+/// A full-color SVG icon element.
+///
+/// GPUI's `svg` element is a single-color mask, so multi-color SVGs render
+/// through an image source instead. GPUI caches the rasterized image by content;
+/// the first frame that draws an icon may be blank until that load completes.
+pub struct ColorIcon<D: IconData + 'static> {
+    data: D,
+    style: StyleRefinement,
+}
+
+impl<D: IconData + 'static> ColorIcon<D> {
+    pub fn new(data: D) -> Self {
+        Self {
+            data,
+            style: StyleRefinement::default(),
+        }
+    }
+
+    pub fn data(&self) -> &D {
+        &self.data
+    }
+
+    pub fn with_data(mut self, data: D) -> Self {
+        self.data = data;
+        self
+    }
+}
+
+impl<D: IconData + 'static> Styled for ColorIcon<D> {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+impl<D: IconData + 'static> RenderOnce for ColorIcon<D> {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let text_size = window.text_style().font_size.to_pixels(window.rem_size());
+        let has_size = self.style.size.width.is_some() || self.style.size.height.is_some();
+        let style = self.style;
+        let image = Image::from_bytes(ImageFormat::Svg, self.data.svg().to_vec());
+
+        img(ImageSource::Image(std::sync::Arc::new(image)))
+            .map(|mut element| {
+                *element.style() = style;
+                element
+            })
+            .flex_shrink_0()
+            .when(!has_size, |element| element.size(text_size))
+    }
+}
+
+impl<D: IconData + 'static> IntoElement for ColorIcon<D> {
     type Element = gpui::ViewElement<Self>;
 
     fn into_element(self) -> Self::Element {
@@ -296,6 +380,7 @@ mod tests {
             category,
             style: None,
             svg: SVG,
+            colorful: false,
         }
     }
 

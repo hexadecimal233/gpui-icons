@@ -27,6 +27,7 @@ pub struct SetSpec<'a> {
     pub manifest: &'a str,
     pub layout: Layout,
     pub default_style: Option<&'a str>,
+    pub colorful: bool,
 }
 
 struct Entry {
@@ -61,58 +62,78 @@ pub fn generate_set(spec: SetSpec<'_>) {
     let mut code = String::new();
     write_header(&mut code);
     write_enum(&mut code, spec.enum_name, &entries);
-    write_catalog(&mut code, spec.set_id, &entries);
-    write_single_impls(&mut code, spec.enum_name, &entries, &categories);
+    write_catalog(&mut code, spec.set_id, &entries, spec.colorful);
+    write_single_impls(
+        &mut code,
+        spec.enum_name,
+        &entries,
+        &categories,
+        spec.colorful,
+    );
     write_output(&code);
 }
 
-/// Generate `OUT_DIR/icon_set.rs` for a set with a variant/style axis.
-pub fn generate_variants(
-    enum_name: &str,
-    set_id: &str,
-    icons_dir: &str,
-    manifest: &str,
-    variants: &[&str],
-) {
-    let root = manifest_dir();
-    let icons_root = root.join(icons_dir);
-    rerun(&icons_root, &root.join(manifest));
+/// Configuration for a set whose icons have a visual-variant axis.
+pub struct VariantSpec<'a> {
+    pub enum_name: &'a str,
+    pub variant_enum_name: &'a str,
+    pub wrapper_name: &'a str,
+    pub set_id: &'a str,
+    pub icons_dir: &'a str,
+    pub manifest: &'a str,
+    pub layout: Layout,
+    pub variants: &'a [&'a str],
+    pub default_variant: &'a str,
+    pub strip_variant_suffix: bool,
+    pub colorful_variants: &'a [&'a str],
+}
 
-    let expected = read_manifest(&root.join(manifest));
+/// Generate `OUT_DIR/icon_set.rs` for a set with a variant axis.
+pub fn generate_variants(spec: VariantSpec<'_>) {
+    let root = manifest_dir();
+    let icons_root = root.join(spec.icons_dir);
+    rerun(&icons_root, &root.join(spec.manifest));
+
+    let expected = read_manifest(&root.join(spec.manifest));
     assert!(
-        !variants.is_empty(),
-        "a varianted set needs at least one style"
+        !spec.variants.is_empty(),
+        "{} needs at least one variant",
+        spec.set_id
+    );
+    assert!(
+        spec.variants.contains(&spec.default_variant),
+        "{}: default variant {} is missing",
+        spec.set_id,
+        spec.default_variant
     );
 
     let mut by_variant = Vec::new();
-    for variant in variants {
-        let mut entries = scan(&root, &icons_root.join(variant), Layout::Flat, None);
-        if *variant != "regular" {
+    for variant in spec.variants {
+        let mut entries = scan(&root, &icons_root.join(variant), spec.layout, None);
+        if spec.strip_variant_suffix && *variant != spec.default_variant {
             strip_variant_suffix(&mut entries, variant);
         }
         finish(
             &mut entries,
             &expected,
-            enum_name,
-            &format!("{set_id}/{variant}"),
+            spec.enum_name,
+            &format!("{}/{}", spec.set_id, variant),
         );
         by_variant.push(entries);
     }
 
-    assert!(
-        variants.contains(&"regular"),
-        "varianted sets need a regular variant"
-    );
     let first = &by_variant[0];
     let names: Vec<String> = first.iter().map(|entry| entry.official.clone()).collect();
     let icon_variants: Vec<String> = first.iter().map(|entry| entry.variant.clone()).collect();
+    let categories: Vec<Option<String>> =
+        first.iter().map(|entry| entry.category.clone()).collect();
 
     let mut code = String::new();
     write_header(&mut code);
-    write_enum_from_names(&mut code, enum_name, &icon_variants);
+    write_enum_from_names(&mut code, spec.enum_name, &icon_variants);
 
-    for (variant, entries) in variants.iter().zip(by_variant.iter()) {
-        let const_name = variant.to_ascii_uppercase();
+    for (variant, entries) in spec.variants.iter().zip(by_variant.iter()) {
+        let const_name = const_ident(variant);
         writeln!(
             code,
             "const {const_name}: [&'static [u8]; {}] = [",
@@ -131,7 +152,7 @@ pub fn generate_variants(
         writeln!(code).unwrap();
     }
 
-    writeln!(code, "impl {enum_name} {{").unwrap();
+    writeln!(code, "impl {} {{", spec.enum_name).unwrap();
     writeln!(code, "    /// Number of icon names in this set.").unwrap();
     writeln!(code, "    pub const COUNT: usize = {};", names.len()).unwrap();
     writeln!(code, "    /// Every icon name, in official name order.").unwrap();
@@ -146,12 +167,26 @@ pub fn generate_variants(
     writeln!(code, "        NAMES[self as usize]").unwrap();
     writeln!(code, "    }}").unwrap();
     writeln!(code).unwrap();
-    writeln!(code, "    /// SVG source at the regular variant.").unwrap();
-    writeln!(code, "    pub const fn svg(self) -> &'static [u8] {{").unwrap();
-    writeln!(code, "        REGULAR[self as usize]").unwrap();
+    writeln!(code, "    /// Official category, when the set has one.").unwrap();
+    writeln!(
+        code,
+        "    pub const fn category(self) -> Option<&'static str> {{"
+    )
+    .unwrap();
+    writeln!(code, "        CATEGORIES[self as usize]").unwrap();
     writeln!(code, "    }}").unwrap();
     writeln!(code).unwrap();
-    writeln!(code, "    /// Look up a variant by its official name.").unwrap();
+    writeln!(code, "    /// SVG source at the default variant.").unwrap();
+    writeln!(code, "    pub const fn svg(self) -> &'static [u8] {{").unwrap();
+    writeln!(
+        code,
+        "        {}[self as usize]",
+        const_ident(spec.default_variant)
+    )
+    .unwrap();
+    writeln!(code, "    }}").unwrap();
+    writeln!(code).unwrap();
+    writeln!(code, "    /// Look up an icon by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(
         code,
@@ -169,7 +204,27 @@ pub fn generate_variants(
     writeln!(code, "];").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl ::gpui_icons_core::IconData for {enum_name} {{").unwrap();
+    writeln!(
+        code,
+        "const CATEGORIES: [Option<&str>; {}] = [",
+        categories.len()
+    )
+    .unwrap();
+    for category in &categories {
+        match category {
+            Some(category) => writeln!(code, "    Some({category:?}),").unwrap(),
+            None => writeln!(code, "    None,").unwrap(),
+        }
+    }
+    writeln!(code, "];").unwrap();
+    writeln!(code).unwrap();
+
+    writeln!(
+        code,
+        "impl ::gpui_icons_core::IconData for {} {{",
+        spec.enum_name
+    )
+    .unwrap();
     writeln!(
         code,
         "    fn official_name(&self) -> &'static str {{ (*self).name() }}"
@@ -177,45 +232,58 @@ pub fn generate_variants(
     .unwrap();
     writeln!(
         code,
-        "    fn category(&self) -> Option<&'static str> {{ None }}"
+        "    fn category(&self) -> Option<&'static str> {{ (*self).category() }}"
     )
     .unwrap();
+    writeln!(code, "    fn style(&self) -> Option<&'static str> {{").unwrap();
     writeln!(
         code,
-        "    fn style(&self) -> Option<&'static str> {{ Some(Variant::Regular.label()) }}"
+        "        Some({}::{}.label())",
+        spec.variant_enum_name,
+        variant_name(spec.default_variant)
     )
     .unwrap();
+    writeln!(code, "    }}").unwrap();
     writeln!(
         code,
         "    fn svg(&self) -> &'static [u8] {{ (*self).svg() }}"
     )
     .unwrap();
+    writeln!(
+        code,
+        "    fn is_colorful(&self) -> bool {{ {} }}",
+        spec.colorful_variants.contains(&spec.default_variant)
+    )
+    .unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "/// Visual variant of a Phosphor icon.").unwrap();
-    writeln!(code, "///").unwrap();
-    writeln!(code, "/// Upstream documentation calls these weights.").unwrap();
+    writeln!(code, "/// Visual variants of this icon set.").unwrap();
     writeln!(
         code,
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
     )
     .unwrap();
     writeln!(code, "#[repr(u8)]").unwrap();
-    writeln!(code, "pub enum Variant {{").unwrap();
-    for variant in variants {
+    writeln!(code, "pub enum {} {{", spec.variant_enum_name).unwrap();
+    for variant in spec.variants {
         writeln!(code, "    {},", variant_name(variant)).unwrap();
     }
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl Variant {{").unwrap();
+    writeln!(code, "impl {} {{", spec.variant_enum_name).unwrap();
     writeln!(code, "    /// Number of variants.").unwrap();
-    writeln!(code, "    pub const COUNT: usize = {};", variants.len()).unwrap();
+    writeln!(
+        code,
+        "    pub const COUNT: usize = {};",
+        spec.variants.len()
+    )
+    .unwrap();
     writeln!(code).unwrap();
     writeln!(code, "    /// Every variant.").unwrap();
     writeln!(code, "    pub const ALL: &'static [Self] = &[").unwrap();
-    for variant in variants {
+    for variant in spec.variants {
         writeln!(code, "        Self::{},", variant_name(variant)).unwrap();
     }
     writeln!(code, "    ];").unwrap();
@@ -223,7 +291,7 @@ pub fn generate_variants(
     writeln!(code, "    /// Official lowercase name.").unwrap();
     writeln!(code, "    pub const fn label(self) -> &'static str {{").unwrap();
     writeln!(code, "        match self {{").unwrap();
-    for variant in variants {
+    for variant in spec.variants {
         writeln!(
             code,
             "            Self::{} => {variant:?},",
@@ -237,7 +305,7 @@ pub fn generate_variants(
     writeln!(code, "    /// Look up a variant by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(code, "        match name {{").unwrap();
-    for variant in variants {
+    for variant in spec.variants {
         writeln!(
             code,
             "            {variant:?} => Some(Self::{}),",
@@ -253,28 +321,31 @@ pub fn generate_variants(
 
     writeln!(
         code,
-        "impl Default for Variant {{ fn default() -> Self {{ Self::Regular }} }}"
+        "impl Default for {} {{ fn default() -> Self {{ Self::{} }} }}",
+        spec.variant_enum_name,
+        variant_name(spec.default_variant)
     )
     .unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "/// A Phosphor icon at a specific variant.").unwrap();
+    writeln!(code, "/// An icon paired with a visual variant.").unwrap();
     writeln!(
         code,
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
     )
     .unwrap();
-    writeln!(code, "pub struct Phosphor {{").unwrap();
-    writeln!(code, "    pub icon: {enum_name},").unwrap();
-    writeln!(code, "    pub variant: Variant,").unwrap();
+    writeln!(code, "pub struct {} {{", spec.wrapper_name).unwrap();
+    writeln!(code, "    pub icon: {},", spec.enum_name).unwrap();
+    writeln!(code, "    pub variant: {},", spec.variant_enum_name).unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl Phosphor {{").unwrap();
+    writeln!(code, "impl {} {{", spec.wrapper_name).unwrap();
     writeln!(code, "    /// Pair an icon name with a variant.").unwrap();
     writeln!(
         code,
-        "    pub const fn new(icon: {enum_name}, variant: Variant) -> Self {{ Self {{ icon, variant }} }}"
+        "    pub const fn new(icon: {}, variant: {}) -> Self {{ Self {{ icon, variant }} }}",
+        spec.enum_name, spec.variant_enum_name
     )
     .unwrap();
     writeln!(code, "    /// Official icon name.").unwrap();
@@ -286,18 +357,20 @@ pub fn generate_variants(
     writeln!(code, "    /// The selected variant.").unwrap();
     writeln!(
         code,
-        "    pub const fn variant(self) -> Variant {{ self.variant }}"
+        "    pub const fn variant(self) -> {} {{ self.variant }}",
+        spec.variant_enum_name
     )
     .unwrap();
     writeln!(code, "    /// SVG source for the selected variant.").unwrap();
     writeln!(code, "    pub const fn svg(self) -> &'static [u8] {{").unwrap();
     writeln!(code, "        match self.variant {{").unwrap();
-    for variant in variants {
+    for variant in spec.variants {
         writeln!(
             code,
-            "            Variant::{} => {}[self.icon as usize],",
+            "            {}::{} => {}[self.icon as usize],",
+            spec.variant_enum_name,
             variant_name(variant),
-            variant.to_ascii_uppercase()
+            const_ident(variant)
         )
         .unwrap();
     }
@@ -306,7 +379,12 @@ pub fn generate_variants(
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl ::gpui_icons_core::IconData for Phosphor {{").unwrap();
+    writeln!(
+        code,
+        "impl ::gpui_icons_core::IconData for {} {{",
+        spec.wrapper_name
+    )
+    .unwrap();
     writeln!(
         code,
         "    fn official_name(&self) -> &'static str {{ self.name() }}"
@@ -314,7 +392,7 @@ pub fn generate_variants(
     .unwrap();
     writeln!(
         code,
-        "    fn category(&self) -> Option<&'static str> {{ None }}"
+        "    fn category(&self) -> Option<&'static str> {{ self.icon.category() }}"
     )
     .unwrap();
     writeln!(
@@ -327,10 +405,25 @@ pub fn generate_variants(
         "    fn svg(&self) -> &'static [u8] {{ (*self).svg() }}"
     )
     .unwrap();
+    let colorful_arms = spec
+        .colorful_variants
+        .iter()
+        .map(|variant| format!("{}::{}", spec.variant_enum_name, variant_name(variant)))
+        .collect::<Vec<_>>()
+        .join(" | ");
+    let colorful_expr = if colorful_arms.is_empty() {
+        "false".to_owned()
+    } else {
+        format!("matches!(self.variant, {colorful_arms})")
+    };
+    writeln!(
+        code,
+        "    fn is_colorful(&self) -> bool {{ {colorful_expr} }}"
+    )
+    .unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "/// Every icon as a searchable record.").unwrap();
     writeln!(code, "/// Every icon/variant pair as a searchable record.").unwrap();
     writeln!(
         code,
@@ -338,13 +431,13 @@ pub fn generate_variants(
     )
     .unwrap();
     for (index, name) in names.iter().enumerate() {
-        for variant in variants {
+        for variant in spec.variants {
             writeln!(
                 code,
-                "    ::gpui_icons_core::IconRecord {{ set: {set_id:?}, name: {name:?}, category: None, style: Some({:?}), svg: {}[{}] }},",
-                variant,
-                variant.to_ascii_uppercase(),
-                index
+                "    ::gpui_icons_core::IconRecord {{ set: {:?}, name: {name:?}, category: CATEGORIES[{index}], style: Some({variant:?}), svg: {}[{index}], colorful: {} }},",
+                spec.set_id,
+                const_ident(variant),
+                spec.colorful_variants.contains(&variant)
             )
             .unwrap();
         }
@@ -509,6 +602,21 @@ fn strip_variant_suffix(entries: &mut [Entry], variant: &str) {
     }
 }
 
+fn const_ident(variant: &str) -> String {
+    let ident: String = variant
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() {
+                character.to_ascii_uppercase()
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    assert!(ident.starts_with(|character: char| character.is_ascii_alphabetic()));
+    ident
+}
+
 fn variant_name(official: &str) -> String {
     let variant = pascal_case(official);
     assert!(
@@ -551,9 +659,8 @@ fn write_enum_from_names(code: &mut String, enum_name: &str, variants: &[String]
     writeln!(code).unwrap();
 }
 
-fn write_catalog(code: &mut String, set_id: &str, entries: &[Entry]) {
+fn write_catalog(code: &mut String, set_id: &str, entries: &[Entry], colorful: bool) {
     writeln!(code, "/// Every icon as a searchable record.").unwrap();
-    writeln!(code, "/// Every icon/variant pair as a searchable record.").unwrap();
     writeln!(
         code,
         "pub const CATALOG: &[::gpui_icons_core::IconRecord] = &["
@@ -570,7 +677,7 @@ fn write_catalog(code: &mut String, set_id: &str, entries: &[Entry]) {
         };
         writeln!(
             code,
-            "    ::gpui_icons_core::IconRecord {{ set: {set_id:?}, name: {:?}, category: {category}, style: {style}, svg: include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{}\")) }},",
+            "    ::gpui_icons_core::IconRecord {{ set: {set_id:?}, name: {:?}, category: {category}, style: {style}, svg: include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{}\")) , colorful: {colorful} }},",
             entry.official, entry.relative
         )
         .unwrap();
@@ -584,6 +691,7 @@ fn write_single_impls(
     enum_name: &str,
     entries: &[Entry],
     categories: &[String],
+    colorful: bool,
 ) {
     writeln!(code, "impl {enum_name} {{").unwrap();
     writeln!(code, "    /// Number of bundled icons.").unwrap();
@@ -626,7 +734,6 @@ fn write_single_impls(
     .unwrap();
     writeln!(code).unwrap();
     writeln!(code, "    /// Look up an icon by its official name.").unwrap();
-    writeln!(code, "    /// Look up a variant by its official name.").unwrap();
     writeln!(code, "    pub fn from_name(name: &str) -> Option<Self> {{").unwrap();
     writeln!(
         code,
@@ -667,6 +774,7 @@ fn write_single_impls(
         "    fn svg(&self) -> &'static [u8] {{ (*self).svg() }}"
     )
     .unwrap();
+    writeln!(code, "    fn is_colorful(&self) -> bool {{ {colorful} }}").unwrap();
     writeln!(code, "}}").unwrap();
 }
 

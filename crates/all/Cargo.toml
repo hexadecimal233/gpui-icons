@@ -8,13 +8,15 @@ readme = "README.md"
 
 [features]
 default = ["remix", "gpui-pre"]
-all = ["remix", "phosphor", "lucide", "kubai"]
+all = ["remix", "phosphor", "lucide", "kubai", "kubai-duotone", "kubai-layered"]
 gpui-pre = [
   "gpui-icons-core/gpui-pre",
   "gpui-icons-remix?/gpui-pre",
   "gpui-icons-phosphor?/gpui-pre",
   "gpui-icons-lucide?/gpui-pre",
   "gpui-icons-kubai?/gpui-pre",
+  "gpui-icons-kubai-duotone?/gpui-pre",
+  "gpui-icons-kubai-layered?/gpui-pre",
 ]
 gpui-fast = [
   "gpui-icons-core/gpui-fast",
@@ -22,11 +24,15 @@ gpui-fast = [
   "gpui-icons-phosphor?/gpui-fast",
   "gpui-icons-lucide?/gpui-fast",
   "gpui-icons-kubai?/gpui-fast",
+  "gpui-icons-kubai-duotone?/gpui-fast",
+  "gpui-icons-kubai-layered?/gpui-fast",
 ]
 remix = ["dep:gpui-icons-remix"]
 phosphor = ["dep:gpui-icons-phosphor"]
 lucide = ["dep:gpui-icons-lucide"]
 kubai = ["dep:gpui-icons-kubai"]
+kubai-duotone = ["dep:gpui-icons-kubai-duotone"]
+kubai-layered = ["dep:gpui-icons-kubai-layered"]
 
 [dependencies]
 gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }
@@ -34,3 +40,5 @@ gpui-icons-remix = { version = "0.1.0", path = "../remix", optional = true, defa
 gpui-icons-phosphor = { version = "0.1.0", path = "../phosphor", optional = true, default-features = false }
 gpui-icons-lucide = { version = "0.1.0", path = "../lucide", optional = true, default-features = false }
 gpui-icons-kubai = { version = "0.1.0", path = "../kubai", optional = true, default-features = false }
+gpui-icons-kubai-duotone = { version = "0.1.0", path = "../kubai-duotone", optional = true, default-features = false }
+gpui-icons-kubai-layered = { version = "0.1.0", path = "../kubai-layered", optional = true, default-features = false }

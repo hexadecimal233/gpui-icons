@@ -1,0 +1,18 @@
+# gpui-icons-kubai-layered
+
+Kubai Icons layered style for [GPUI](https://github.com/zed-industries/gpui), as
+data for the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core)
+element. All 3,105 layered icons are bundled in two variants.
+
+```rust
+use gpui_icons::kubai_layered::{KubaiLayered, KubaiLayeredIcon, KubaiLayeredVariant};
+use gpui_icons::Icon;
+
+Icon::new(KubaiLayeredIcon::Abacus);
+Icon::new(KubaiLayered::new(KubaiLayeredIcon::Abacus, KubaiLayeredVariant::Soft));
+```
+
+`KubaiLayeredIcon` renders `color`; `KubaiLayeredVariant` provides `Color` and
+`Soft`.
+
+The icons are MIT licensed; see `LICENSE-KUBAI`.

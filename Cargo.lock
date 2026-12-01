@@ -2439,6 +2439,8 @@ version = "0.1.0"
 dependencies = [
  "gpui-icons-core",
  "gpui-icons-kubai",
+ "gpui-icons-kubai-duotone",
+ "gpui-icons-kubai-layered",
  "gpui-icons-lucide",
  "gpui-icons-phosphor",
  "gpui-icons-remix",
@@ -2457,6 +2459,22 @@ dependencies = [
 
 [[package]]
 name = "gpui-icons-kubai"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-build",
+ "gpui-icons-core",
+]
+
+[[package]]
+name = "gpui-icons-kubai-duotone"
+version = "0.1.0"
+dependencies = [
+ "gpui-icons-build",
+ "gpui-icons-core",
+]
+
+[[package]]
+name = "gpui-icons-kubai-layered"
 version = "0.1.0"
 dependencies = [
  "gpui-icons-build",

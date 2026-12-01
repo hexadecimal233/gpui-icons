@@ -1,0 +1,18 @@
+[package]
+name = "gpui-icons-kubai-duotone"
+description = "Complete Kubai Icons duotone set as GPUI data, built on gpui-icons-core."
+version.workspace = true
+edition.workspace = true
+readme = "README.md"
+license = "MIT"
+
+[features]
+default = ["gpui-pre"]
+gpui-pre = ["gpui-icons-core/gpui-pre"]
+gpui-fast = ["gpui-icons-core/gpui-fast"]
+
+[dependencies]
+gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }
+
+[build-dependencies]
+gpui-icons-build = { version = "0.1.0", path = "../build" }

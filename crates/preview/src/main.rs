@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui_icons::{Icon, IconRecord, SetCatalog};
+use gpui_icons::{ColorIcon, Icon, IconRecord, SetCatalog};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -442,6 +442,17 @@ fn icon_cell(
         None => record.set.to_owned(),
     };
 
+    let icon = if record.colorful {
+        ColorIcon::new(record)
+            .size(px(icon_size))
+            .into_any_element()
+    } else {
+        Icon::new(record)
+            .size(px(icon_size))
+            .text_color(icon_color)
+            .into_any_element()
+    };
+
     div()
         .flex_1()
         .min_w_0()
@@ -453,7 +464,7 @@ fn icon_cell(
         .gap_1()
         .rounded_md()
         .hover(move |style| style.bg(hover))
-        .child(Icon::new(record).size(px(icon_size)).text_color(icon_color))
+        .child(icon)
         .child(
             div()
                 .w_full()

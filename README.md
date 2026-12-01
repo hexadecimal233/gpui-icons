@@ -9,7 +9,9 @@ GPUI icon sets sharing one element and one catalog model.
 | [`gpui-icons-remix`](crates/remix) | 3,229 | Official Remix Icon 4.9.1. |
 | [`gpui-icons-phosphor`](crates/phosphor) | 1,512 × 6 | Official Phosphor 2.1.1, every variant. |
 | [`gpui-icons-lucide`](crates/lucide) | 2,490 | Official Lucide 1.85.0. |
-| [`gpui-icons-kubai`](crates/kubai) | 1,438 | Kubai Icons line style. |
+| [`gpui-icons-kubai`](crates/kubai) | 1,438 × 4 | Kubai Icons line: outline, line-duo, fill, solid-tint. |
+| [`gpui-icons-kubai-duotone`](crates/kubai-duotone) | 802 | Kubai Icons duotone. |
+| [`gpui-icons-kubai-layered`](crates/kubai-layered) | 3,105 × 2 | Kubai Icons layered: color, soft. |
 | [`gpui-icons-preview`](crates/preview) | — | Searchable browser for every set. Not published. |
 
 ## Usage
@@ -64,7 +66,13 @@ assert_eq!(bold.style(), Some("bold"));
 | --- | --- |
 | `Icon<D>` | `new`, `data`, `with_data`; all `Styled` methods; `IntoElement` |
 | `IconData` | `official_name`, `category`, `style`, `svg` |
-| `RemixIcon` / `LucideIcon` / `KubaiIcon` | `ALL`, `COUNT`, `name`, `category`, `style`, `svg`, `from_name` |
+| `RemixIcon` / `LucideIcon` / `KubaiDuotoneIcon` | `ALL`, `COUNT`, `name`, `category`, `style`, `svg`, `from_name` |
+| `KubaiIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiVariant::Outline` |
+| `KubaiVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Outline`, `LineDuo`, `Fill`, `SolidTint` |
+| `KubaiLine` | `new(icon, variant)`, `name`, `variant`, `svg` |
+| `KubaiLayeredIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiLayeredVariant::Color` |
+| `KubaiLayeredVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Color`, `Soft` |
+| `KubaiLayered` | `new(icon, variant)`, `name`, `variant`, `svg` |
 | `PhosphorIcon` | `ALL`, `COUNT`, `name`, `svg`, `from_name`; renders `Variant::Regular` |
 | `Variant` | `ALL`, `COUNT`, `label`, `from_name`; `Thin`, `Light`, `Regular`, `Bold`, `Fill`, `Duotone` |
 | `Phosphor` | `new(icon, variant)`, `name`, `variant`, `svg` |

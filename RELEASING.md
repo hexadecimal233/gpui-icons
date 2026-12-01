@@ -10,6 +10,8 @@ cargo publish -p gpui-icons-remix
 cargo publish -p gpui-icons-phosphor
 cargo publish -p gpui-icons-lucide
 cargo publish -p gpui-icons-kubai
+cargo publish -p gpui-icons-kubai-duotone
+cargo publish -p gpui-icons-kubai-layered
 cargo publish -p gpui-icons          # umbrella: depends on the sets above
 ```
 

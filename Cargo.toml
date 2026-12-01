@@ -5,6 +5,8 @@ members = [
   "crates/build",
   "crates/core",
   "crates/kubai",
+  "crates/kubai-duotone",
+  "crates/kubai-layered",
   "crates/lucide",
   "crates/phosphor",
   "crates/preview",
