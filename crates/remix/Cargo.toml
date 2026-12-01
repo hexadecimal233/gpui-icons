@@ -1,0 +1,9 @@
+[package]
+name = "gpui-icons-remix"
+description = "Complete Remix Icon set as GPUI elements, built on gpui-kit."
+version.workspace = true
+edition.workspace = true
+license = "LicenseRef-Remix-Icon-1.0"
+
+[dependencies]
+gpui-kit = { version = "0.12.0", default-features = false, features = ["gpui-pre"] }
