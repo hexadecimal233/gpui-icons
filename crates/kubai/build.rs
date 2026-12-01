@@ -8,6 +8,5 @@ fn main() {
         manifest: "assets/kubai-names.txt",
         layout: Layout::Category,
         default_style: None,
-        expected_count: 1438,
     });
 }

@@ -8,6 +8,5 @@ fn main() {
         manifest: "assets/remixicon-names.txt",
         layout: Layout::Category,
         default_style: None,
-        expected_count: 3229,
     });
 }

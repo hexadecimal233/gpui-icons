@@ -8,6 +8,5 @@ fn main() {
         manifest: "assets/lucide-names.txt",
         layout: Layout::Flat,
         default_style: None,
-        expected_count: 2490,
     });
 }
