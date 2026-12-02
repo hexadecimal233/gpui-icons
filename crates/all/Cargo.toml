@@ -9,6 +9,20 @@ readme = "README.md"
 [features]
 default = ["remix", "gpui-pre"]
 all = ["remix", "phosphor", "lucide", "kubai", "kubai-duotone", "kubai-layered"]
+icon-named = [
+  "remix-icon-named",
+  "phosphor-icon-named",
+  "lucide-icon-named",
+  "kubai-icon-named",
+  "kubai-duotone-icon-named",
+  "kubai-layered-icon-named",
+]
+remix-icon-named = ["remix", "gpui-icons-remix/icon-named"]
+phosphor-icon-named = ["phosphor", "gpui-icons-phosphor/icon-named"]
+lucide-icon-named = ["lucide", "gpui-icons-lucide/icon-named"]
+kubai-icon-named = ["kubai", "gpui-icons-kubai/icon-named"]
+kubai-duotone-icon-named = ["kubai-duotone", "gpui-icons-kubai-duotone/icon-named"]
+kubai-layered-icon-named = ["kubai-layered", "gpui-icons-kubai-layered/icon-named"]
 gpui-pre = [
   "gpui-icons-core/gpui-pre",
   "gpui-icons-remix?/gpui-pre",

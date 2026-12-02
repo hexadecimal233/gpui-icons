@@ -338,6 +338,28 @@ macro_rules! impl_icon_element {
     };
 }
 
+#[cfg(feature = "icon-named")]
+mod icon_named;
+#[cfg(feature = "icon-named")]
+pub use icon_named::{CatalogAssets, IconNamed, icon_path};
+
+/// Implement `gpui-kit-assets`'s `IconNamed` for one icon key type.
+#[cfg(feature = "icon-named")]
+#[macro_export]
+macro_rules! impl_icon_named {
+    ($type:ty => $set:literal) => {
+        impl $crate::IconNamed for $type {
+            fn path(self) -> $crate::gpui::SharedString {
+                $crate::icon_path(
+                    $set,
+                    $crate::IconData::official_name(&self),
+                    $crate::IconData::style(&self),
+                )
+            }
+        }
+    };
+}
+
 /// Tests every data-only icon set shares.
 #[doc(hidden)]
 #[macro_export]
