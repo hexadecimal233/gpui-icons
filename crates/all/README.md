@@ -14,8 +14,9 @@ use gpui_icons::{remix::RemixIcon, Icon};
 div().child(Icon::new(RemixIcon::ArrowLeftLine));
 ```
 
-Features: `remix` (default), `phosphor`, `lucide`, `kubai`, and `all`.
-`catalog_sets()` returns the descriptor and catalog of every enabled set.
+Features: `remix` (default), `phosphor`, `lucide`, `kubai`,
+`kubai-duotone`, `kubai-layered`, and `all`. `catalog_sets()` returns the
+descriptor and catalog of every enabled set.
 
 ## gpui-kit interop
 
@@ -40,6 +41,5 @@ gpui_kit::application()
 
 The per-set features are `remix-icon-named`, `phosphor-icon-named`,
 `lucide-icon-named`, `kubai-icon-named`, `kubai-duotone-icon-named`, and
-`kubai-layered-icon-named`. `icon-named` enables all six. `icon-named` turns on
-`gpui-kit/assets`; it does not turn on `gpui-kit/component`.
+`kubai-layered-icon-named`. `icon-named` enables all six.
 

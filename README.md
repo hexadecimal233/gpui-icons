@@ -23,25 +23,33 @@ gpui-icons = { path = "crates/all", features = ["remix", "phosphor", "lucide", "
 
 ```rust
 use gpui_icons::remix::RemixIcon;
-use gpui_icons::phosphor::{Phosphor, PhosphorIcon, Variant};
+use gpui_icons::phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
 use gpui_icons::Icon;
 
 div()
     .child(Icon::new(RemixIcon::ArrowLeftLine).size(px(24.)))
     .child(Icon::new(PhosphorIcon::Acorn))
-    .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, Variant::Bold)));
+    .child(Icon::new(Phosphor::new(
+        PhosphorIcon::Acorn,
+        PhosphorVariant::Bold,
+    )));
 ```
 
-Sets are Cargo features: `remix`, `phosphor`, `lucide`, `kubai`, or `all`.
-`gpui-icons` enables only `remix` by default, so an application does not embed
-every catalog unless it asks for it.
+Sets are Cargo features: `remix`, `phosphor`, `lucide`, `kubai`,
+`kubai-duotone`, `kubai-layered`, or `all`. `gpui-icons` enables only `remix`
+by default, so an application does not embed every catalog unless it asks for
+it.
 
 ## API
 
 `Icon::new` takes any `IconData`; `Icon` itself is the only renderer.
 
 ```rust
-use gpui_icons::{remix::RemixIcon, phosphor::{Phosphor, PhosphorIcon, Variant}, Icon, IconData};
+use gpui_icons::{
+    remix::RemixIcon,
+    phosphor::{Phosphor, PhosphorIcon, PhosphorVariant},
+    Icon, IconData,
+};
 use gpui_kit::*;
 
 // Style with the normal Styled methods.
@@ -57,8 +65,8 @@ assert_eq!(heart.category(), Some("Health & Medical"));
 let _svg = heart.svg();
 
 // Pair a Phosphor name with a visual variant.
-let bold = Phosphor::new(PhosphorIcon::Acorn, Variant::Bold);
-assert_eq!(bold.variant(), Variant::Bold);
+let bold = Phosphor::new(PhosphorIcon::Acorn, PhosphorVariant::Bold);
+assert_eq!(bold.variant(), PhosphorVariant::Bold);
 assert_eq!(bold.style(), Some("bold"));
 ```
 
@@ -69,17 +77,14 @@ assert_eq!(bold.style(), Some("bold"));
 | `RemixIcon` / `LucideIcon` / `KubaiDuotoneIcon` | `ALL`, `COUNT`, `name`, `category`, `style`, `svg`, `from_name` |
 | `KubaiIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiVariant::Outline` |
 | `KubaiVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Outline`, `LineDuo`, `Fill`, `SolidTint` |
-| `KubaiLine` | `new(icon, variant)`, `name`, `variant`, `svg` |
+| `Kubai` | `new(icon, variant)`, `name`, `variant`, `svg` |
 | `KubaiLayeredIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiLayeredVariant::Color` |
 | `KubaiLayeredVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Color`, `Soft` |
 | `KubaiLayered` | `new(icon, variant)`, `name`, `variant`, `svg` |
-| `PhosphorIcon` | `ALL`, `COUNT`, `name`, `svg`, `from_name`; renders `Variant::Regular` |
-| `Variant` | `ALL`, `COUNT`, `label`, `from_name`; `Thin`, `Light`, `Regular`, `Bold`, `Fill`, `Duotone` |
+| `PhosphorIcon` | `ALL`, `COUNT`, `name`, `svg`, `from_name`; renders `PhosphorVariant::Regular` |
+| `PhosphorVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Thin`, `Light`, `Regular`, `Bold`, `Fill`, `Duotone` |
 | `Phosphor` | `new(icon, variant)`, `name`, `variant`, `svg` |
 | `CATALOG` | `&[IconRecord]`; `record.matches(query)` searches name, category, style and set id |
-
-`Variant` is the API name for Phosphor's six visual styles. Upstream
-documentation calls these weights.
 
 ## GPUI backend
 
@@ -99,8 +104,8 @@ cargo run -p gpui-icons-preview --no-default-features --features gpui-fast
 
 Leaving the defaults on also compiles with a fast `gpui-kit`, but builds the
 pre backend as well. Icons render from embedded SVG data through the shared
-`Icon` element; the library does not implement GPUI Component's `IconNamed`
-path trait.
+`Icon` element. For GPUI Component widgets, enable a set's `icon-named`
+feature; see [gpui-kit interop](crates/all/README.md#gpui-kit-interop).
 
 ## Preview
 

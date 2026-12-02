@@ -1,6 +1,6 @@
 # Icon upstream tooling
 
-One tool handles every icon set; each crate declares its source in `upstream.json`. There is no per-crate script: adding a set means adding metadata and, when its source layout differs, one installer in `icons.mjs`.
+Each crate declares its source in `upstream.json`; `icons.mjs` reads those files and regenerates the assets.
 
 Requires Node.js 24+ (built-in `fetch`, `tar`, and ESM).
 
