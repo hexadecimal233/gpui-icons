@@ -1,4 +1,4 @@
-//! Shared base for [`gpui-icons`](https://crates.io/crates/gpui-icons) icon sets.
+//! Shared base for the `gpui-icons` set crates.
 //!
 //! An icon set contributes data: an enum and a [`IconRecord`] catalog generated
 //! from its official SVG files. Rendering, styling, searching and element
@@ -11,6 +11,11 @@ pub use gpui_kit as gpui;
 use gpui::{
     App, Image, ImageFormat, ImageSource, IntoElement, RenderOnce, StyleRefinement, Styled, Window,
     img, prelude::FluentBuilder, svg,
+};
+
+mod protocol;
+pub use protocol::{
+    AnyIcon, IconAsset, IconError, IconId, IconKey, IconProvider, icon_providers, register, resolve,
 };
 
 /// Static identity of one icon set.
@@ -26,6 +31,8 @@ pub struct IconSetDescriptor {
     pub license: &'static str,
     /// Upstream project URL.
     pub source: &'static str,
+    /// Default style when a runtime id omits one.
+    pub default_style: Option<&'static str>,
     /// Number of entries in the set's catalog, including style variants.
     pub icon_count: usize,
 }
@@ -77,6 +84,12 @@ impl IconRecord {
 pub struct SetCatalog {
     pub descriptor: &'static IconSetDescriptor,
     pub icons: &'static [IconRecord],
+}
+
+impl SetCatalog {
+    pub const fn new(descriptor: &'static IconSetDescriptor, icons: &'static [IconRecord]) -> Self {
+        Self { descriptor, icons }
+    }
 }
 
 /// The data every icon in a set exposes.

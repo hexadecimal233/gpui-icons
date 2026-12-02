@@ -1,100 +1,106 @@
 # gpui-icons
 
-GPUI icon sets sharing one element and one catalog model.
+GPUI icon sets sharing one element, catalog and runtime provider registry.
 
 | Crate | Icons | Description |
 | --- | ---: | --- |
-| [`gpui-icons`](crates/all) | feature-gated | One entry point for every enabled set. |
-| [`gpui-icons-core`](crates/core) | — | Shared `Icon` element, catalog records, search and validation. |
+| [`gpui-icons-core`](crates/core) | — | Shared `Icon`, catalog, provider registry and runtime resolution. |
 | [`gpui-icons-remix`](crates/remix) | 3,229 | Official Remix Icon 4.9.1. |
 | [`gpui-icons-phosphor`](crates/phosphor) | 1,512 × 6 | Official Phosphor 2.1.1, every variant. |
 | [`gpui-icons-lucide`](crates/lucide) | 2,490 | Official Lucide 1.85.0. |
 | [`gpui-icons-kubai`](crates/kubai) | 1,438 × 4 | Kubai Icons line: outline, line-duo, fill, solid-tint. |
 | [`gpui-icons-kubai-duotone`](crates/kubai-duotone) | 802 | Kubai Icons duotone. |
 | [`gpui-icons-kubai-layered`](crates/kubai-layered) | 3,105 × 2 | Kubai Icons layered: color, soft. |
-| [`gpui-icons-preview`](crates/preview) | — | Searchable browser for every set. Not published. |
+| [`gpui-icons-preview`](crates/preview) | — | Searchable browser for every registered set. Not published. |
 
 ## Usage
 
 ```toml
 [dependencies]
-gpui-icons = { path = "crates/all", features = ["remix", "phosphor", "lucide", "kubai"] }
+gpui-icons-core = { path = "crates/core" }
+gpui-icons-remix = { path = "crates/remix" }
 ```
+
+Typed icons construct directly:
 
 ```rust
-use gpui_icons::remix::RemixIcon;
-use gpui_icons::phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
-use gpui_icons::Icon;
+use gpui_icons_core::Icon;
+use gpui_icons_remix::RemixIcon;
 
-div()
-    .child(Icon::new(RemixIcon::ArrowLeftLine).size(px(24.)))
-    .child(Icon::new(PhosphorIcon::Acorn))
-    .child(Icon::new(Phosphor::new(
-        PhosphorIcon::Acorn,
-        PhosphorVariant::Bold,
-    )));
+div().child(Icon::new(RemixIcon::ArrowLeftLine).size(px(24.)));
 ```
 
-Sets are Cargo features: `remix`, `phosphor`, `lucide`, `kubai`,
-`kubai-duotone`, `kubai-layered`, or `all`. `gpui-icons` enables only `remix`
-by default, so an application does not embed every catalog unless it asks for
-it.
+Phosphor and Kubai select a variant with their set wrapper:
+
+```rust
+use gpui_icons_core::Icon;
+use gpui_icons_phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
+
+Icon::new(Phosphor::new(
+    PhosphorIcon::Acorn,
+    PhosphorVariant::Bold,
+));
+```
+
+## Runtime ids and providers
+
+Each set exposes a static `PROVIDER`. Register the providers an application
+uses, then resolve icons by id:
+
+```rust
+use gpui_icons_core::{AnyIcon, IconId, register};
+use gpui_icons_remix::PROVIDER;
+
+register(&PROVIDER).unwrap();
+
+let id = IconId::parse("remix:arrow-left-line").unwrap();
+let icon = AnyIcon::from_id(id);
+```
+
+`IconId` accepts `set:name` or `set/name`, plus an optional `@style`.
+`AnyIcon::from_id` renders empty on failure; `AnyIcon::try_from_id` returns the
+error instead.
+
+A third-party set implements `IconProvider`:
+
+```rust
+use gpui_icons_core::{IconAsset, IconError, IconId, IconProvider, IconRecord, IconSetDescriptor};
+
+struct MyIcons;
+
+impl IconProvider for MyIcons {
+    fn descriptor(&self) -> &'static IconSetDescriptor { /* ... */ }
+    fn catalog(&self) -> &'static [IconRecord] { /* ... */ }
+    fn resolve(&self, id: &IconId) -> Result<IconAsset, IconError> { /* ... */ }
+}
+```
+
+Register it with `register(&MY_ICONS)`. The core crate does not need to know
+about the set.
 
 ## API
 
-`Icon::new` takes any `IconData`; `Icon` itself is the only renderer.
-
-```rust
-use gpui_icons::{
-    remix::RemixIcon,
-    phosphor::{Phosphor, PhosphorIcon, PhosphorVariant},
-    Icon, IconData,
-};
-use gpui_kit::*;
-
-// Style with the normal Styled methods.
-let icon = Icon::new(RemixIcon::ArrowLeftLine).size(px(24.));
-
-// Or render the key directly as a child.
-div().child(PhosphorIcon::Acorn);
-
-// Look up by official name and read the catalog metadata.
-let heart = RemixIcon::from_name("heart-3-line").unwrap();
-assert_eq!(heart.name(), "heart-3-line");
-assert_eq!(heart.category(), Some("Health & Medical"));
-let _svg = heart.svg();
-
-// Pair a Phosphor name with a visual variant.
-let bold = Phosphor::new(PhosphorIcon::Acorn, PhosphorVariant::Bold);
-assert_eq!(bold.variant(), PhosphorVariant::Bold);
-assert_eq!(bold.style(), Some("bold"));
-```
-
-| Item | Methods / fields |
+| Item | Description |
 | --- | --- |
-| `Icon<D>` | `new`, `data`, `with_data`; all `Styled` methods; `IntoElement` |
-| `IconData` | `official_name`, `category`, `style`, `svg` |
-| `RemixIcon` / `LucideIcon` / `KubaiDuotoneIcon` | `ALL`, `COUNT`, `name`, `category`, `style`, `svg`, `from_name` |
-| `KubaiIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiVariant::Outline` |
-| `KubaiVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Outline`, `LineDuo`, `Fill`, `SolidTint` |
-| `Kubai` | `new(icon, variant)`, `name`, `variant`, `svg` |
-| `KubaiLayeredIcon` | `ALL`, `COUNT`, `name`, `category`, `svg`, `from_name`; renders `KubaiLayeredVariant::Color` |
-| `KubaiLayeredVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Color`, `Soft` |
-| `KubaiLayered` | `new(icon, variant)`, `name`, `variant`, `svg` |
-| `PhosphorIcon` | `ALL`, `COUNT`, `name`, `svg`, `from_name`; renders `PhosphorVariant::Regular` |
-| `PhosphorVariant` | `ALL`, `COUNT`, `label`, `from_name`; `Thin`, `Light`, `Regular`, `Bold`, `Fill`, `Duotone` |
-| `Phosphor` | `new(icon, variant)`, `name`, `variant`, `svg` |
-| `CATALOG` | `&[IconRecord]`; `record.matches(query)` searches name, category, style and set id |
+| `Icon<D>` | Typed icon element for any `IconData`. |
+| `AnyIcon` | Runtime element resolved from `IconId`. |
+| `IconId` | `set`, `name` and optional `style`; parse and display. |
+| `IconKey` | Converts a typed icon into an `IconId`. |
+| `IconProvider` | Descriptor, catalog and resolution for one set. |
+| `IconAsset` | Embedded SVG, asset path, or pre-rendered image. |
+| `register` / `icon_providers` / `resolve` | Provider registry. |
+| `IconRecord` | Name, category, style, SVG and color flag. |
+| `CATALOG` | Searchable records for one set. |
 
 ## GPUI backend
 
-Every icon crate defaults to `gpui-pre` and exposes `gpui-fast`. To build
-fast-only, disable defaults on the icon crates and enable fast:
+Every set crate defaults to `gpui-pre` and exposes `gpui-fast`. To build
+fast-only, disable defaults on the set crates and enable fast:
 
 ```toml
 [dependencies]
-gpui-icons = { path = "crates/all", default-features = false, features = ["all", "gpui-fast"] }
-# Your application already needs gpui-kit for `application()`/`init()`:
+gpui-icons-core = { path = "crates/core", default-features = false }
+gpui-icons-remix = { path = "crates/remix", default-features = false, features = ["gpui-fast"] }
 gpui-kit = { version = "0.12", default-features = false, features = ["gpui-fast", "component", "assets"] }
 ```
 
@@ -102,10 +108,24 @@ gpui-kit = { version = "0.12", default-features = false, features = ["gpui-fast"
 cargo run -p gpui-icons-preview --no-default-features --features gpui-fast
 ```
 
-Leaving the defaults on also compiles with a fast `gpui-kit`, but builds the
-pre backend as well. Icons render from embedded SVG data through the shared
-`Icon` element. For GPUI Component widgets, enable a set's `icon-named`
-feature; see [gpui-kit interop](crates/all/README.md#gpui-kit-interop).
+## gpui-kit interop
+
+Each set crate has an optional `icon-named` feature. It implements
+`gpui-kit-assets`'s `IconNamed` and exposes the set's `ASSETS` source:
+
+```toml
+gpui-icons-phosphor = { path = "crates/phosphor", features = ["icon-named"] }
+gpui-kit = { version = "0.12", features = ["component", "assets"] }
+```
+
+```rust
+gpui_kit::application()
+    .with_assets(gpui_icons_phosphor::ASSETS)
+    .run(|cx| {
+        gpui_kit::init(cx);
+        // Button::new("save").icon(gpui_icons_phosphor::PhosphorIcon::Acorn)
+    });
+```
 
 ## Preview
 
@@ -113,5 +133,5 @@ feature; see [gpui-kit interop](crates/all/README.md#gpui-kit-interop).
 cargo run -p gpui-icons-preview
 ```
 
-The preview searches names, categories, set ids and style values across all
-enabled sets, with per-set filters and a virtualized grid.
+The preview searches names, categories, set ids and style values across every
+registered set, with per-set filters and a virtualized grid.

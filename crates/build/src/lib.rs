@@ -66,6 +66,7 @@ pub fn generate_set(spec: SetSpec<'_>) {
     write_enum(&mut code, &enum_name, &entries);
     write_catalog(&mut code, spec.set_id, &entries, spec.colorful);
     write_single_impls(&mut code, &enum_name, &entries, &categories, spec.colorful);
+    write_icon_key(&mut code, &enum_name, spec.set_id);
     write_output(&code);
 }
 
@@ -421,6 +422,9 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     .unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
+
+    write_icon_key(&mut code, &enum_name, spec.set_id);
+    write_icon_key(&mut code, &wrapper_name, spec.set_id);
 
     writeln!(code, "/// Every icon/variant pair as a searchable record.").unwrap();
     writeln!(
@@ -778,6 +782,27 @@ fn write_single_impls(
     .unwrap();
     writeln!(code, "    fn is_colorful(&self) -> bool {{ {colorful} }}").unwrap();
     writeln!(code, "}}").unwrap();
+}
+
+fn write_icon_key(code: &mut String, type_name: &str, set_id: &str) {
+    writeln!(code, "impl ::gpui_icons_core::IconKey for {type_name} {{").unwrap();
+    writeln!(code, "    fn id(self) -> ::gpui_icons_core::IconId {{").unwrap();
+    writeln!(
+        code,
+        "        let id = ::gpui_icons_core::IconId::new({set_id:?}, self.name());"
+    )
+    .unwrap();
+    writeln!(
+        code,
+        "        match ::gpui_icons_core::IconData::style(&self) {{"
+    )
+    .unwrap();
+    writeln!(code, "            Some(style) => id.with_style(style),").unwrap();
+    writeln!(code, "            None => id,").unwrap();
+    writeln!(code, "        }}").unwrap();
+    writeln!(code, "    }}").unwrap();
+    writeln!(code, "}}").unwrap();
+    writeln!(code).unwrap();
 }
 
 fn write_output(code: &str) {

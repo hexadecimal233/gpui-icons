@@ -6,12 +6,13 @@ bundled.
 
 ```toml
 [dependencies]
-gpui-icons = { path = "../all", features = ["remix"] }
+gpui-icons-core = { path = "../core" }
+gpui-icons-remix = { path = "../remix" }
 ```
 
 ```rust
-use gpui_icons::remix::RemixIcon;
-use gpui_icons::Icon;
+use gpui_icons_remix::RemixIcon;
+use gpui_icons_core::Icon;
 
 Icon::new(RemixIcon::ArrowLeftLine).size(px(24.));
 ```

@@ -12,12 +12,11 @@ cargo publish -p gpui-icons-lucide
 cargo publish -p gpui-icons-kubai
 cargo publish -p gpui-icons-kubai-duotone
 cargo publish -p gpui-icons-kubai-layered
-cargo publish -p gpui-icons          # umbrella: depends on the sets above
 ```
 
 `gpui-icons-preview` is `publish = false`.
 
 `cargo package --no-verify` succeeds locally for `gpui-icons-build` and
-`gpui-icons-core`. Set crates and the umbrella can only be packaged after their
-dependencies exist on the registry; Cargo resolves path dependencies by their
-published version during packaging.
+`gpui-icons-core`. Set crates can only be packaged after their dependencies
+exist on the registry; Cargo resolves path dependencies by their published
+version during packaging.

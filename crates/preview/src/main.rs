@@ -1,6 +1,6 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::LazyLock};
 
-use gpui_icons::{ColorIcon, Icon, IconRecord, SetCatalog};
+use gpui_icons_core::{ColorIcon, Icon, IconRecord, SetCatalog, icon_providers, register};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -99,6 +99,23 @@ fn main() {
         });
 }
 
+fn catalog_sets() -> Vec<SetCatalog> {
+    static REGISTERED: LazyLock<()> = LazyLock::new(|| {
+        let _ = register(&gpui_icons_remix::PROVIDER);
+        let _ = register(&gpui_icons_phosphor::PROVIDER);
+        let _ = register(&gpui_icons_lucide::PROVIDER);
+        let _ = register(&gpui_icons_kubai::PROVIDER);
+        let _ = register(&gpui_icons_kubai_duotone::PROVIDER);
+        let _ = register(&gpui_icons_kubai_layered::PROVIDER);
+    });
+    let _ = &*REGISTERED;
+
+    icon_providers()
+        .into_iter()
+        .map(|provider| SetCatalog::new(provider.descriptor(), provider.catalog()))
+        .collect()
+}
+
 struct Preview {
     input: Entity<InputState>,
     sets: Vec<SetCatalog>,
@@ -123,7 +140,7 @@ impl Preview {
         let focus = input.focus_handle(cx);
         window.focus(&focus, cx);
 
-        let sets = gpui_icons::catalog_sets();
+        let sets = catalog_sets();
 
         Self {
             input,
@@ -500,8 +517,8 @@ fn filter_records(
 
 #[cfg(test)]
 mod tests {
+    use super::catalog_sets;
     use super::{Density, IconColor};
-    use gpui_icons::catalog_sets;
 
     #[test]
     fn empty_query_lists_every_enabled_icon() {

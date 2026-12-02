@@ -9,9 +9,33 @@ license = "MIT OR Apache-2.0"
 
 [features]
 default = ["gpui-pre"]
-gpui-pre = ["gpui-kit/gpui-pre", "gpui-icons/gpui-pre"]
-gpui-fast = ["gpui-kit/gpui-fast", "gpui-icons/gpui-fast"]
+gpui-pre = [
+  "gpui-kit/gpui-pre",
+  "gpui-icons-core/gpui-pre",
+  "gpui-icons-remix/gpui-pre",
+  "gpui-icons-phosphor/gpui-pre",
+  "gpui-icons-lucide/gpui-pre",
+  "gpui-icons-kubai/gpui-pre",
+  "gpui-icons-kubai-duotone/gpui-pre",
+  "gpui-icons-kubai-layered/gpui-pre",
+]
+gpui-fast = [
+  "gpui-kit/gpui-fast",
+  "gpui-icons-core/gpui-fast",
+  "gpui-icons-remix/gpui-fast",
+  "gpui-icons-phosphor/gpui-fast",
+  "gpui-icons-lucide/gpui-fast",
+  "gpui-icons-kubai/gpui-fast",
+  "gpui-icons-kubai-duotone/gpui-fast",
+  "gpui-icons-kubai-layered/gpui-fast",
+]
 
 [dependencies]
-gpui-icons = { version = "0.1.0", path = "../all", features = ["all"], default-features = false }
+gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }
+gpui-icons-remix = { version = "0.1.0", path = "../remix", default-features = false }
+gpui-icons-phosphor = { version = "0.1.0", path = "../phosphor", default-features = false }
+gpui-icons-lucide = { version = "0.1.0", path = "../lucide", default-features = false }
+gpui-icons-kubai = { version = "0.1.0", path = "../kubai", default-features = false }
+gpui-icons-kubai-duotone = { version = "0.1.0", path = "../kubai-duotone", default-features = false }
+gpui-icons-kubai-layered = { version = "0.1.0", path = "../kubai-layered", default-features = false }
 gpui-kit = { version = "0.12.0", default-features = false, features = ["component", "assets"] }

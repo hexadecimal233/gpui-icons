@@ -17,7 +17,7 @@ mod generated;
 pub use generated::*;
 #[cfg(feature = "icon-named")]
 mod icon_named;
-use gpui_icons_core::IconSetDescriptor;
+use gpui_icons_core::{IconSetDescriptor, SetCatalog};
 #[cfg(feature = "icon-named")]
 pub use icon_named::ASSETS;
 
@@ -27,8 +27,11 @@ pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
     version: "2.1.1",
     license: "MIT",
     source: "https://phosphoricons.com",
+    default_style: Some("regular"),
     icon_count: CATALOG.len(),
 };
+
+pub static PROVIDER: SetCatalog = SetCatalog::new(&DESCRIPTOR, CATALOG);
 
 gpui_icons_core::impl_icon_element!(PhosphorIcon);
 gpui_icons_core::impl_icon_element!(Phosphor);

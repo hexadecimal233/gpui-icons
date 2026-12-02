@@ -5,8 +5,8 @@ for the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) ele
 variants are bundled.
 
 ```rust
-use gpui_icons::phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
-use gpui_icons::Icon;
+use gpui_icons_phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
+use gpui_icons_core::Icon;
 
 div()
     .child(Icon::new(PhosphorIcon::Acorn))

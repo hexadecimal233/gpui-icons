@@ -5,8 +5,8 @@ the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) element
 bundled.
 
 ```rust
-use gpui_icons::lucide::LucideIcon;
-use gpui_icons::Icon;
+use gpui_icons_lucide::LucideIcon;
+use gpui_icons_core::Icon;
 
 Icon::new(LucideIcon::ArrowLeft);
 ```
