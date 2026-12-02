@@ -21,7 +21,6 @@ pub enum Layout {
 }
 
 pub struct SetSpec<'a> {
-    pub enum_name: &'a str,
     pub set_id: &'a str,
     pub icons_dir: &'a str,
     pub manifest: &'a str,
@@ -45,17 +44,11 @@ pub fn generate_set(spec: SetSpec<'_>) {
     rerun(&icons_dir, &root.join(spec.manifest));
 
     let prefix = type_prefix(spec.set_id);
-    let expected_enum = format!("{prefix}Icon");
-    assert_eq!(
-        spec.enum_name,
-        expected_enum.as_str(),
-        "{}: icon enum must be {expected_enum}",
-        spec.set_id
-    );
+    let enum_name = format!("{prefix}Icon");
 
     let mut entries = scan(&root, &icons_dir, spec.layout, spec.default_style);
     let expected = read_manifest(&root.join(spec.manifest));
-    finish(&mut entries, &expected, spec.enum_name, spec.set_id);
+    finish(&mut entries, &expected, &enum_name, spec.set_id);
 
     let categories: Vec<String> = if matches!(spec.layout, Layout::Category) {
         entries
@@ -70,22 +63,14 @@ pub fn generate_set(spec: SetSpec<'_>) {
 
     let mut code = String::new();
     write_header(&mut code);
-    write_enum(&mut code, spec.enum_name, &entries);
+    write_enum(&mut code, &enum_name, &entries);
     write_catalog(&mut code, spec.set_id, &entries, spec.colorful);
-    write_single_impls(
-        &mut code,
-        spec.enum_name,
-        &entries,
-        &categories,
-        spec.colorful,
-    );
+    write_single_impls(&mut code, &enum_name, &entries, &categories, spec.colorful);
     write_output(&code);
 }
 
 /// Configuration for a set whose icons have a visual-variant axis.
 pub struct VariantSpec<'a> {
-    pub enum_name: &'a str,
-    pub wrapper_name: &'a str,
     pub set_id: &'a str,
     pub icons_dir: &'a str,
     pub manifest: &'a str,
@@ -103,20 +88,9 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     rerun(&icons_root, &root.join(spec.manifest));
 
     let prefix = type_prefix(spec.set_id);
-    let expected_enum = format!("{prefix}Icon");
+    let enum_name = format!("{prefix}Icon");
     let variant_enum_name = format!("{prefix}Variant");
-    assert_eq!(
-        spec.enum_name,
-        expected_enum.as_str(),
-        "{}: icon enum must be {expected_enum}",
-        spec.set_id
-    );
-    assert!(
-        spec.wrapper_name.starts_with(&prefix),
-        "{}: wrapper must start with {prefix}, got {}",
-        spec.set_id,
-        spec.wrapper_name
-    );
+    let wrapper_name = prefix;
 
     let expected = read_manifest(&root.join(spec.manifest));
     assert!(
@@ -140,7 +114,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
         finish(
             &mut entries,
             &expected,
-            spec.enum_name,
+            &enum_name,
             &format!("{}/{}", spec.set_id, variant),
         );
         by_variant.push(entries);
@@ -154,7 +128,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
 
     let mut code = String::new();
     write_header(&mut code);
-    write_enum_from_names(&mut code, spec.enum_name, &icon_variants);
+    write_enum_from_names(&mut code, &enum_name, &icon_variants);
 
     for (variant, entries) in spec.variants.iter().zip(by_variant.iter()) {
         let const_name = const_ident(variant);
@@ -176,7 +150,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
         writeln!(code).unwrap();
     }
 
-    writeln!(code, "impl {} {{", spec.enum_name).unwrap();
+    writeln!(code, "impl {} {{", enum_name).unwrap();
     writeln!(code, "    /// Number of icon names in this set.").unwrap();
     writeln!(code, "    pub const COUNT: usize = {};", names.len()).unwrap();
     writeln!(code, "    /// Every icon name, in official name order.").unwrap();
@@ -246,7 +220,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "impl ::gpui_icons_core::IconData for {} {{",
-        spec.enum_name
+        enum_name
     )
     .unwrap();
     writeln!(
@@ -358,18 +332,18 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
         "#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]"
     )
     .unwrap();
-    writeln!(code, "pub struct {} {{", spec.wrapper_name).unwrap();
-    writeln!(code, "    pub icon: {},", spec.enum_name).unwrap();
+    writeln!(code, "pub struct {} {{", wrapper_name).unwrap();
+    writeln!(code, "    pub icon: {},", enum_name).unwrap();
     writeln!(code, "    pub variant: {},", variant_enum_name).unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl {} {{", spec.wrapper_name).unwrap();
+    writeln!(code, "impl {} {{", wrapper_name).unwrap();
     writeln!(code, "    /// Pair an icon name with a variant.").unwrap();
     writeln!(
         code,
         "    pub const fn new(icon: {}, variant: {}) -> Self {{ Self {{ icon, variant }} }}",
-        spec.enum_name, variant_enum_name
+        enum_name, variant_enum_name
     )
     .unwrap();
     writeln!(code, "    /// Official icon name.").unwrap();
@@ -406,7 +380,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "impl ::gpui_icons_core::IconData for {} {{",
-        spec.wrapper_name
+        wrapper_name
     )
     .unwrap();
     writeln!(
@@ -830,6 +804,7 @@ mod tests {
         assert_eq!(type_prefix("remix"), "Remix");
         assert_eq!(type_prefix("kubai-duotone"), "KubaiDuotone");
         assert_eq!(format!("{}Icon", type_prefix("phosphor")), "PhosphorIcon");
+        assert_eq!(type_prefix("kubai"), "Kubai");
         assert_eq!(
             format!("{}Variant", type_prefix("kubai-layered")),
             "KubaiLayeredVariant"

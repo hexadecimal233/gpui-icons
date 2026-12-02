@@ -5,11 +5,11 @@ data for the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core
 element. All 1,438 line icons are bundled in four variants.
 
 ```rust
-use gpui_icons::kubai::{KubaiIcon, KubaiLine, KubaiVariant};
+use gpui_icons::kubai::{KubaiIcon, Kubai, KubaiVariant};
 use gpui_icons::Icon;
 
 Icon::new(KubaiIcon::ArrowLeft);
-Icon::new(KubaiLine::new(KubaiIcon::ArrowLeft, KubaiVariant::Fill));
+Icon::new(Kubai::new(KubaiIcon::ArrowLeft, KubaiVariant::Fill));
 ```
 
 `KubaiIcon` renders `outline`. `KubaiVariant` provides `Outline`, `LineDuo`,

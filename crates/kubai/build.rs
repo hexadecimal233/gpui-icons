@@ -2,8 +2,6 @@ use gpui_icons_build::{Layout, VariantSpec};
 
 fn main() {
     gpui_icons_build::generate_variants(VariantSpec {
-        enum_name: "KubaiIcon",
-        wrapper_name: "KubaiLine",
         set_id: "kubai",
         icons_dir: "assets/icons",
         manifest: "assets/kubai-names.txt",

@@ -1,15 +1,15 @@
 //! Complete Kubai Icons line set as GPUI data.
 //!
-//! `KubaiIcon` renders the `outline` variant. [`KubaiLine`] selects one of the
+//! `KubaiIcon` renders the `outline` variant. [`Kubai`] selects one of the
 //! four line variants: `outline`, `line-duo`, `fill`, `solid-tint`.
 //!
 //! ```rust,ignore
 //! use gpui_icons_core::Icon;
-//! use gpui_icons_kubai::{KubaiIcon, KubaiLine, KubaiVariant};
+//! use gpui_icons_kubai::{KubaiIcon, Kubai, KubaiVariant};
 //!
 //! div()
 //!     .child(Icon::new(KubaiIcon::ArrowLeft))
-//!     .child(Icon::new(KubaiLine::new(KubaiIcon::ArrowLeft, KubaiVariant::Fill)));
+//!     .child(Icon::new(Kubai::new(KubaiIcon::ArrowLeft, KubaiVariant::Fill)));
 //! ```
 
 mod generated;
@@ -31,7 +31,7 @@ pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
 };
 
 gpui_icons_core::impl_icon_element!(KubaiIcon);
-gpui_icons_core::impl_icon_element!(KubaiLine);
+gpui_icons_core::impl_icon_element!(Kubai);
 
 #[cfg(test)]
 mod tests {
@@ -54,7 +54,7 @@ mod tests {
 
         for icon in KubaiIcon::ALL.iter().copied() {
             for variant in KubaiVariant::ALL.iter().copied() {
-                let line = KubaiLine::new(icon, variant);
+                let line = Kubai::new(icon, variant);
                 assert_eq!(line.name(), icon.name());
                 assert_eq!(line.style(), Some(variant.label()));
                 assert!(!line.svg().is_empty());
@@ -77,7 +77,7 @@ mod tests {
         assert_eq!(KubaiVariant::default(), KubaiVariant::Outline);
         assert_eq!(
             KubaiIcon::ArrowLeft.svg(),
-            KubaiLine::new(KubaiIcon::ArrowLeft, KubaiVariant::Outline).svg()
+            Kubai::new(KubaiIcon::ArrowLeft, KubaiVariant::Outline).svg()
         );
     }
 
