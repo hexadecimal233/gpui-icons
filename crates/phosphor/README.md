@@ -5,16 +5,16 @@ for the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) ele
 variants are bundled.
 
 ```rust
-use gpui_icons::phosphor::{Phosphor, PhosphorIcon, Variant};
+use gpui_icons::phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
 use gpui_icons::Icon;
 
 div()
     .child(Icon::new(PhosphorIcon::Acorn))
-    .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, Variant::Duotone)));
+    .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, PhosphorVariant::Duotone)));
 ```
 
-`PhosphorIcon` renders at the regular variant. `Variant` provides `Thin`, `Light`,
-`Regular`, `Bold`, `Fill` and `Duotone`; `Variant::ALL` and `Variant::from_name`
+`PhosphorIcon` renders at the regular variant. `PhosphorVariant` provides `Thin`, `Light`,
+`Regular`, `Bold`, `Fill` and `Duotone`; `PhosphorVariant::ALL` and `PhosphorVariant::from_name`
 cover the full axis. `CATALOG` contains all 9,072 icon/variant records.
 
 The icons are MIT licensed; see `LICENSE-PHOSPHOR`.

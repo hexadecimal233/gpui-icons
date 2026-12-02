@@ -1,15 +1,15 @@
 //! Complete Phosphor icon set as GPUI data.
 //!
 //! `PhosphorIcon` carries an icon name and renders at the regular variant.
-//! [`Phosphor`] pairs a name with a [`Variant`] when another variant is needed.
+//! [`Phosphor`] pairs a name with a [`PhosphorVariant`] when another variant is needed.
 //!
 //! ```rust,ignore
 //! use gpui_icons_core::Icon;
-//! use gpui_icons_phosphor::{Phosphor, PhosphorIcon, Variant};
+//! use gpui_icons_phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
 //!
 //! div()
 //!     .child(Icon::new(PhosphorIcon::Acorn))
-//!     .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, Variant::Bold)));
+//!     .child(Icon::new(Phosphor::new(PhosphorIcon::Acorn, PhosphorVariant::Bold)));
 //! ```
 
 mod generated;
@@ -50,10 +50,10 @@ mod tests {
 
     #[test]
     fn every_icon_has_every_variant() {
-        assert_eq!(CATALOG.len(), PhosphorIcon::COUNT * Variant::COUNT);
+        assert_eq!(CATALOG.len(), PhosphorIcon::COUNT * PhosphorVariant::COUNT);
 
         for icon in PhosphorIcon::ALL.iter().copied() {
-            for variant in Variant::ALL.iter().copied() {
+            for variant in PhosphorVariant::ALL.iter().copied() {
                 let phosphor = Phosphor::new(icon, variant);
                 assert_eq!(phosphor.name(), icon.name());
                 assert_eq!(phosphor.style(), Some(variant.label()));
@@ -67,17 +67,17 @@ mod tests {
         for icon in PhosphorIcon::ALL.iter().copied() {
             assert_eq!(PhosphorIcon::from_name(icon.name()), Some(icon));
         }
-        for variant in Variant::ALL.iter().copied() {
-            assert_eq!(Variant::from_name(variant.label()), Some(variant));
+        for variant in PhosphorVariant::ALL.iter().copied() {
+            assert_eq!(PhosphorVariant::from_name(variant.label()), Some(variant));
         }
     }
 
     #[test]
     fn default_variant_is_regular() {
-        assert_eq!(Variant::default(), Variant::Regular);
+        assert_eq!(PhosphorVariant::default(), PhosphorVariant::Regular);
         assert_eq!(
             PhosphorIcon::Acorn.svg(),
-            Phosphor::new(PhosphorIcon::Acorn, Variant::Regular).svg()
+            Phosphor::new(PhosphorIcon::Acorn, PhosphorVariant::Regular).svg()
         );
     }
 }

@@ -44,6 +44,15 @@ pub fn generate_set(spec: SetSpec<'_>) {
     let icons_dir = root.join(spec.icons_dir);
     rerun(&icons_dir, &root.join(spec.manifest));
 
+    let prefix = type_prefix(spec.set_id);
+    let expected_enum = format!("{prefix}Icon");
+    assert_eq!(
+        spec.enum_name,
+        expected_enum.as_str(),
+        "{}: icon enum must be {expected_enum}",
+        spec.set_id
+    );
+
     let mut entries = scan(&root, &icons_dir, spec.layout, spec.default_style);
     let expected = read_manifest(&root.join(spec.manifest));
     finish(&mut entries, &expected, spec.enum_name, spec.set_id);
@@ -76,7 +85,6 @@ pub fn generate_set(spec: SetSpec<'_>) {
 /// Configuration for a set whose icons have a visual-variant axis.
 pub struct VariantSpec<'a> {
     pub enum_name: &'a str,
-    pub variant_enum_name: &'a str,
     pub wrapper_name: &'a str,
     pub set_id: &'a str,
     pub icons_dir: &'a str,
@@ -93,6 +101,22 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     let root = manifest_dir();
     let icons_root = root.join(spec.icons_dir);
     rerun(&icons_root, &root.join(spec.manifest));
+
+    let prefix = type_prefix(spec.set_id);
+    let expected_enum = format!("{prefix}Icon");
+    let variant_enum_name = format!("{prefix}Variant");
+    assert_eq!(
+        spec.enum_name,
+        expected_enum.as_str(),
+        "{}: icon enum must be {expected_enum}",
+        spec.set_id
+    );
+    assert!(
+        spec.wrapper_name.starts_with(&prefix),
+        "{}: wrapper must start with {prefix}, got {}",
+        spec.set_id,
+        spec.wrapper_name
+    );
 
     let expected = read_manifest(&root.join(spec.manifest));
     assert!(
@@ -239,7 +263,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "        Some({}::{}.label())",
-        spec.variant_enum_name,
+        variant_enum_name,
         variant_name(spec.default_variant)
     )
     .unwrap();
@@ -265,14 +289,14 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     )
     .unwrap();
     writeln!(code, "#[repr(u8)]").unwrap();
-    writeln!(code, "pub enum {} {{", spec.variant_enum_name).unwrap();
+    writeln!(code, "pub enum {} {{", variant_enum_name).unwrap();
     for variant in spec.variants {
         writeln!(code, "    {},", variant_name(variant)).unwrap();
     }
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
-    writeln!(code, "impl {} {{", spec.variant_enum_name).unwrap();
+    writeln!(code, "impl {} {{", variant_enum_name).unwrap();
     writeln!(code, "    /// Number of variants.").unwrap();
     writeln!(
         code,
@@ -322,7 +346,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "impl Default for {} {{ fn default() -> Self {{ Self::{} }} }}",
-        spec.variant_enum_name,
+        variant_enum_name,
         variant_name(spec.default_variant)
     )
     .unwrap();
@@ -336,7 +360,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     .unwrap();
     writeln!(code, "pub struct {} {{", spec.wrapper_name).unwrap();
     writeln!(code, "    pub icon: {},", spec.enum_name).unwrap();
-    writeln!(code, "    pub variant: {},", spec.variant_enum_name).unwrap();
+    writeln!(code, "    pub variant: {},", variant_enum_name).unwrap();
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
@@ -345,7 +369,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "    pub const fn new(icon: {}, variant: {}) -> Self {{ Self {{ icon, variant }} }}",
-        spec.enum_name, spec.variant_enum_name
+        spec.enum_name, variant_enum_name
     )
     .unwrap();
     writeln!(code, "    /// Official icon name.").unwrap();
@@ -358,7 +382,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     writeln!(
         code,
         "    pub const fn variant(self) -> {} {{ self.variant }}",
-        spec.variant_enum_name
+        variant_enum_name
     )
     .unwrap();
     writeln!(code, "    /// SVG source for the selected variant.").unwrap();
@@ -368,7 +392,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
         writeln!(
             code,
             "            {}::{} => {}[self.icon as usize],",
-            spec.variant_enum_name,
+            variant_enum_name,
             variant_name(variant),
             const_ident(variant)
         )
@@ -408,7 +432,7 @@ pub fn generate_variants(spec: VariantSpec<'_>) {
     let colorful_arms = spec
         .colorful_variants
         .iter()
-        .map(|variant| format!("{}::{}", spec.variant_enum_name, variant_name(variant)))
+        .map(|variant| format!("{}::{}", variant_enum_name, variant_name(variant)))
         .collect::<Vec<_>>()
         .join(" | ");
     let colorful_expr = if colorful_arms.is_empty() {
@@ -571,6 +595,10 @@ fn finish(entries: &mut Vec<Entry>, expected: &[String], enum_name: &str, label:
         );
     }
     assert!(!entries.is_empty(), "{label}: {enum_name} has no icons");
+}
+
+fn type_prefix(set_id: &str) -> String {
+    pascal_case(set_id)
 }
 
 fn pascal_case(value: &str) -> String {
@@ -795,6 +823,17 @@ mod tests {
         assert_eq!(variant_name("4k-fill"), "N4kFill");
         assert_eq!(variant_name("arrow-down-0-1"), "ArrowDownN0N1");
         assert_eq!(variant_name("arrow-down-01"), "ArrowDownN01");
+    }
+
+    #[test]
+    fn type_names_follow_set_id() {
+        assert_eq!(type_prefix("remix"), "Remix");
+        assert_eq!(type_prefix("kubai-duotone"), "KubaiDuotone");
+        assert_eq!(format!("{}Icon", type_prefix("phosphor")), "PhosphorIcon");
+        assert_eq!(
+            format!("{}Variant", type_prefix("kubai-layered")),
+            "KubaiLayeredVariant"
+        );
     }
 
     #[test]
