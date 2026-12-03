@@ -6,8 +6,8 @@ bundled.
 
 ```toml
 [dependencies]
-gpui-icons-core = { path = "../core" }
-gpui-icons-remix = { path = "../remix" }
+gpui-icons-core = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-core" }
+gpui-icons-remix = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-remix" }
 ```
 
 ```rust

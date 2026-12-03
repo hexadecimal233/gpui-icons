@@ -1,7 +1,13 @@
 # gpui-icons-core
 
 Shared base for the `gpui-icons` sets: the single `Icon` element, `IconData`,
-`IconRecord`, catalog search and validation.
+`IconRecord`, catalog search.
+
+```toml
+[dependencies]
+gpui-icons-core = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-core" }
+gpui-icons-remix = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-remix" }
+```
 
 ```rust
 use gpui_icons_core::Icon;

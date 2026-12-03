@@ -4,6 +4,12 @@ Lucide 1.85.0 for [GPUI](https://github.com/zed-industries/gpui), as data for
 the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) element. All 2,490 official icons are
 bundled.
 
+```toml
+[dependencies]
+gpui-icons-core = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-core" }
+gpui-icons-lucide = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-lucide" }
+```
+
 ```rust
 use gpui_icons_lucide::LucideIcon;
 use gpui_icons_core::Icon;

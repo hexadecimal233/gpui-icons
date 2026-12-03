@@ -4,6 +4,12 @@ Phosphor Icons 2.1.1 for [GPUI](https://github.com/zed-industries/gpui), as data
 for the shared [`gpui-icons-core`](https://crates.io/crates/gpui-icons-core) element. All 1,512 icons and all six
 variants are bundled.
 
+```toml
+[dependencies]
+gpui-icons-core = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-core" }
+gpui-icons-phosphor = { git = "https://github.com/hexadecimal233/gpui-icons.git", package = "gpui-icons-phosphor" }
+```
+
 ```rust
 use gpui_icons_phosphor::{Phosphor, PhosphorIcon, PhosphorVariant};
 use gpui_icons_core::Icon;
