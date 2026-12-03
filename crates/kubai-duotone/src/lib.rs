@@ -29,4 +29,4 @@ pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
 pub static PROVIDER: SetCatalog = SetCatalog::new(&DESCRIPTOR, CATALOG);
 
 gpui_icons_core::impl_icon_element!(KubaiDuotoneIcon);
-gpui_icons_core::icon_set_tests!(KubaiDuotoneIcon, "kubai-duotone");
+gpui_icons_core::icon_set_tests!();

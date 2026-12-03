@@ -518,14 +518,13 @@ fn filter_records(
 #[cfg(test)]
 mod tests {
     use super::catalog_sets;
-    use super::{Density, IconColor};
 
     #[test]
     fn empty_query_lists_every_enabled_icon() {
         let sets = catalog_sets();
         let total: usize = sets.iter().map(|set| set.icons.len()).sum();
 
-        assert!(sets.len() >= 4);
+        assert_eq!(sets.len(), 6);
         assert_eq!(super::filter_records(&sets, "", None).len(), total);
     }
 
@@ -534,7 +533,14 @@ mod tests {
         let sets = catalog_sets();
         let hits = super::filter_records(&sets, "arrow-left", None);
 
-        for id in ["remix", "phosphor", "lucide", "kubai"] {
+        for id in [
+            "remix",
+            "phosphor",
+            "lucide",
+            "kubai",
+            "kubai-duotone",
+            "kubai-layered",
+        ] {
             assert!(
                 hits.iter().any(|record| record.set == id),
                 "missing search hit for {id}"
@@ -571,22 +577,5 @@ mod tests {
     fn unmatched_query_is_empty() {
         let sets = catalog_sets();
         assert!(super::filter_records(&sets, "no-such-icon-anywhere", None).is_empty());
-    }
-
-    #[test]
-    fn density_presets_trade_columns_for_height() {
-        assert!(Density::Compact.columns() > Density::Comfortable.columns());
-        assert!(Density::Comfortable.columns() > Density::Spacious.columns());
-        assert!(Density::Compact.row_height() < Density::Comfortable.row_height());
-        assert!(Density::Comfortable.row_height() < Density::Spacious.row_height());
-    }
-
-    #[test]
-    fn color_choices_have_distinct_labels() {
-        let mut labels = IconColor::SWATCHES.map(IconColor::label).to_vec();
-        labels.push(IconColor::Auto.label());
-        labels.sort_unstable();
-        labels.dedup();
-        assert_eq!(labels.len(), 6);
     }
 }

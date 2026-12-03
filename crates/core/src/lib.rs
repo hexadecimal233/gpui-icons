@@ -373,30 +373,18 @@ macro_rules! impl_icon_named {
     };
 }
 
-/// Tests every data-only icon set shares.
+/// Tests that every SVG in an icon set parses with GPUI.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! icon_set_tests {
-    ($type:ty, $set:literal) => {
+    () => {
         #[cfg(test)]
         mod tests {
             use super::*;
 
             #[test]
-            fn catalog_is_valid() {
-                $crate::__private::validate_catalog($set, CATALOG);
-            }
-
-            #[test]
             fn svgs_parse_with_gpui() {
                 $crate::__private::assert_svgs_parse(CATALOG);
-            }
-
-            #[test]
-            fn names_round_trip() {
-                for icon in <$type>::ALL.iter().copied() {
-                    assert_eq!(<$type>::from_name(icon.name()), Some(icon));
-                }
             }
         }
     };

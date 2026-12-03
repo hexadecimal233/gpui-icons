@@ -31,4 +31,4 @@ pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
 pub static PROVIDER: SetCatalog = SetCatalog::new(&DESCRIPTOR, CATALOG);
 
 gpui_icons_core::impl_icon_element!(RemixIcon);
-gpui_icons_core::icon_set_tests!(RemixIcon, "remix");
+gpui_icons_core::icon_set_tests!();
