@@ -10,7 +10,6 @@ license = "MIT"
 default = ["gpui-pre"]
 gpui-pre = ["gpui-icons-core/gpui-pre"]
 gpui-fast = ["gpui-icons-core/gpui-fast"]
-icon-named = ["gpui-icons-core/icon-named"]
 
 [dependencies]
 gpui-icons-core = { version = "0.1.0", path = "../core", default-features = false }

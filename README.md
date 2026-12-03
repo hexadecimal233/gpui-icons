@@ -122,8 +122,8 @@ gpui-kit = { version = "0.12", features = ["component", "assets"] }
 ```
 
 ```rust
-use gpui_icons_core::{IconAssets, register};
-use gpui_icons_phosphor::PROVIDER;
+use gpui_icons_core::{IconAssets, IconId, IconKey, register};
+use gpui_icons_phosphor::{PhosphorIcon, PROVIDER};
 
 register(&PROVIDER).unwrap();
 
@@ -131,21 +131,11 @@ gpui_kit::application()
     .with_assets(IconAssets)
     .run(|cx| {
         gpui_kit::init(cx);
+        // Button::new("save").icon(PhosphorIcon::Acorn.id())
         // Button::new("save").icon(
-        //     gpui_icons_core::IconId::parse("phosphor:acorn").unwrap()
+        //     IconId::parse("phosphor:acorn").unwrap()
         // )
     });
-```
-
-For a direct typed icon in a component, also enable that set's `icon-named`
-feature:
-
-```toml
-gpui-icons-phosphor = { path = "crates/phosphor", features = ["icon-named"] }
-```
-
-```rust
-// Button::new("save").icon(gpui_icons_phosphor::PhosphorIcon::Acorn)
 ```
 
 `IconAssets` serves embedded SVGs from every registered provider. Providers

@@ -5,8 +5,6 @@
 mod generated;
 
 pub use generated::*;
-#[cfg(feature = "icon-named")]
-mod icon_named;
 use gpui_icons_core::{IconSetDescriptor, SetCatalog};
 
 pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
