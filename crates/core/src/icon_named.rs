@@ -2,97 +2,124 @@ use std::borrow::Cow;
 
 use gpui_kit::{AssetSource, Result, SharedString};
 
-use crate::IconRecord;
+use crate::{IconAsset, IconId, IconKey, icon_providers, resolve};
 
 pub use gpui_kit::assets::IconNamed;
 
-/// Stable asset path for one icon record.
-pub fn icon_path(set: &str, name: &str, style: Option<&str>) -> SharedString {
-    match style {
-        Some(style) => format!("gpui-icons/{set}/{style}/{name}.svg").into(),
-        None => format!("gpui-icons/{set}/{name}.svg").into(),
+impl IconId {
+    /// Stable GPUI asset path for this icon.
+    pub fn asset_path(&self) -> SharedString {
+        match self.style() {
+            Some(style) => format!("gpui-icons/{}/{style}/{}.svg", self.set(), self.name()).into(),
+            None => format!("gpui-icons/{}/{}.svg", self.set(), self.name()).into(),
+        }
+    }
+
+    /// Parse a path produced by [`IconId::asset_path`].
+    pub fn from_asset_path(path: &str) -> Option<Self> {
+        let rest = path.strip_prefix("gpui-icons/")?.strip_suffix(".svg")?;
+        let parts: Vec<&str> = rest.split('/').collect();
+        match parts.as_slice() {
+            [set, name] if !set.is_empty() && !name.is_empty() => Some(Self::new(*set, *name)),
+            [set, style, name] if !set.is_empty() && !style.is_empty() && !name.is_empty() => {
+                Some(Self::new(*set, *name).with_style(*style))
+            }
+            _ => None,
+        }
     }
 }
 
-fn record_path(set: &str, record: &IconRecord) -> String {
-    match record.style {
-        Some(style) => format!("gpui-icons/{set}/{style}/{}.svg", record.name),
-        None => format!("gpui-icons/{set}/{}.svg", record.name),
+impl IconNamed for IconId {
+    fn path(self) -> SharedString {
+        self.asset_path()
     }
 }
 
-/// An `AssetSource` backed by one set's embedded catalog.
-#[derive(Clone, Copy, Debug)]
-pub struct CatalogAssets {
-    pub set: &'static str,
-    pub catalog: &'static [IconRecord],
-}
+/// Top-level `AssetSource` for every registered embedded SVG provider.
+///
+/// Providers returning [`IconAsset::Path`] or [`IconAsset::Render`] need their
+/// own source; this source returns `None` for them so applications can fall
+/// back to another `AssetSource`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct IconAssets;
 
-impl CatalogAssets {
-    pub const fn new(set: &'static str, catalog: &'static [IconRecord]) -> Self {
-        Self { set, catalog }
-    }
-}
-
-impl AssetSource for CatalogAssets {
+impl AssetSource for IconAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        Ok(self
-            .catalog
-            .iter()
-            .find(|record| record_path(self.set, record) == path)
-            .map(|record| Cow::Borrowed(record.svg)))
+        let Some(id) = IconId::from_asset_path(path) else {
+            return Ok(None);
+        };
+        Ok(match resolve(&id) {
+            Ok(IconAsset::Svg { bytes, .. }) => Some(Cow::Borrowed(bytes)),
+            _ => None,
+        })
     }
 
-    fn list(&self, path: &str) -> Result<Vec<SharedString>> {
-        Ok(self
-            .catalog
-            .iter()
-            .map(|record| record_path(self.set, record))
-            .filter(|candidate| candidate.starts_with(path))
-            .map(Into::into)
-            .collect())
+    fn list(&self, prefix: &str) -> Result<Vec<SharedString>> {
+        let mut paths: Vec<SharedString> = icon_providers()
+            .into_iter()
+            .flat_map(|provider| provider.catalog().iter())
+            .map(|record| record.id().asset_path())
+            .filter(|path| path.starts_with(prefix))
+            .collect();
+        paths.sort();
+        paths.dedup();
+        Ok(paths)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{IconRecord, IconSetDescriptor, SetCatalog, register};
 
     const SVG: &[u8] = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
     const RECORDS: &[IconRecord] = &[IconRecord {
-        set: "test",
+        set: "icon-assets-test",
         name: "arrow-left",
         category: None,
         style: Some("solid"),
         svg: SVG,
         colorful: false,
     }];
+    static DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
+        id: "icon-assets-test",
+        name: "Icon Assets Test",
+        version: "1",
+        license: "MIT",
+        source: "https://example.com",
+        default_style: Some("solid"),
+        icon_count: 1,
+    };
+    static PROVIDER: SetCatalog = SetCatalog::new(&DESCRIPTOR, RECORDS);
 
     #[test]
-    fn paths_include_style_when_present() {
+    fn ids_convert_between_paths_and_back() {
+        let id = IconId::new("icon-assets-test", "arrow-left").with_style("solid");
         assert_eq!(
-            icon_path("test", "arrow-left", Some("solid")).to_string(),
-            "gpui-icons/test/solid/arrow-left.svg"
+            id.asset_path(),
+            "gpui-icons/icon-assets-test/solid/arrow-left.svg"
         );
-        assert_eq!(
-            icon_path("test", "arrow-left", None).to_string(),
-            "gpui-icons/test/arrow-left.svg"
-        );
+        assert_eq!(IconId::from_asset_path(&id.asset_path()), Some(id));
+
+        let plain = IconId::new("icon-assets-test", "arrow-left");
+        assert_eq!(IconId::from_asset_path(&plain.asset_path()), Some(plain));
+        assert_eq!(IconId::from_asset_path("nope"), None);
     }
 
     #[test]
-    fn catalog_assets_load_and_list_paths() {
-        let assets = CatalogAssets::new("test", RECORDS);
-        let path = "gpui-icons/test/solid/arrow-left.svg";
+    fn top_level_assets_serve_registered_svgs() {
+        register(&PROVIDER).unwrap();
+        let assets = IconAssets;
+        let path = "gpui-icons/icon-assets-test/solid/arrow-left.svg";
 
         assert_eq!(assets.load(path).unwrap().unwrap().as_ref(), SVG);
         assert!(
             assets
-                .load("gpui-icons/test/arrow-left.svg")
+                .load("gpui-icons/icon-assets-test/missing.svg")
                 .unwrap()
                 .is_none()
         );
-        let paths = assets.list("gpui-icons/test").unwrap();
+        let paths = assets.list("gpui-icons/icon-assets-test").unwrap();
         assert_eq!(paths.len(), 1);
         assert_eq!(paths[0], path);
     }

@@ -88,6 +88,8 @@ about the set.
 | `IconKey` | Converts a typed icon into an `IconId`. |
 | `IconProvider` | Descriptor, catalog and resolution for one set. |
 | `IconAsset` | Embedded SVG, asset path, or pre-rendered image. |
+| `IconAssets` | Top-level `AssetSource` for registered embedded SVGs. |
+| `IconNamed` | `gpui-kit-assets` interop, implemented for `IconId`. |
 | `register` / `icon_providers` / `resolve` | Provider registry. |
 | `IconRecord` | Name, category, style, SVG and color flag. |
 | `CATALOG` | Searchable records for one set. |
@@ -110,22 +112,45 @@ cargo run -p gpui-icons-preview --no-default-features --features gpui-fast
 
 ## gpui-kit interop
 
-Each set crate has an optional `icon-named` feature. It implements
-`gpui-kit-assets`'s `IconNamed` and exposes the set's `ASSETS` source:
+Enable the core `icon-named` feature to get `IconAssets` and an `IconNamed`
+implementation for `IconId`:
 
 ```toml
-gpui-icons-phosphor = { path = "crates/phosphor", features = ["icon-named"] }
+gpui-icons-core = { path = "crates/core", features = ["icon-named"] }
+gpui-icons-phosphor = { path = "crates/phosphor" }
 gpui-kit = { version = "0.12", features = ["component", "assets"] }
 ```
 
 ```rust
+use gpui_icons_core::{IconAssets, register};
+use gpui_icons_phosphor::PROVIDER;
+
+register(&PROVIDER).unwrap();
+
 gpui_kit::application()
-    .with_assets(gpui_icons_phosphor::ASSETS)
+    .with_assets(IconAssets)
     .run(|cx| {
         gpui_kit::init(cx);
-        // Button::new("save").icon(gpui_icons_phosphor::PhosphorIcon::Acorn)
+        // Button::new("save").icon(
+        //     gpui_icons_core::IconId::parse("phosphor:acorn").unwrap()
+        // )
     });
 ```
+
+For a direct typed icon in a component, also enable that set's `icon-named`
+feature:
+
+```toml
+gpui-icons-phosphor = { path = "crates/phosphor", features = ["icon-named"] }
+```
+
+```rust
+// Button::new("save").icon(gpui_icons_phosphor::PhosphorIcon::Acorn)
+```
+
+`IconAssets` serves embedded SVGs from every registered provider. Providers
+that return `IconAsset::Path` or `IconAsset::Render` need their own asset
+source.
 
 ## Preview
 

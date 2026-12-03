@@ -13,8 +13,6 @@ pub use generated::*;
 #[cfg(feature = "icon-named")]
 mod icon_named;
 use gpui_icons_core::{IconSetDescriptor, SetCatalog};
-#[cfg(feature = "icon-named")]
-pub use icon_named::ASSETS;
 
 pub const DESCRIPTOR: IconSetDescriptor = IconSetDescriptor {
     id: "kubai-duotone",
